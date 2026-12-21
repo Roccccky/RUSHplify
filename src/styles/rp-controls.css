@@ -85,11 +85,13 @@
 .rp-ptile:hover { filter: brightness(1.12); }
 .rp-ptile__mark { flex: 1; display: grid; place-items: center; color: #fff; }
 /* NAMplify tiny label (8–9 px caps): the whole model name fits a 60 px tile in up to two lines. */
-.rp-ptile__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 23px; padding: 3px 2px; background: color-mix(in srgb, var(--tile-colour, #888) 62%, #000); color: #fff; font: 700 9px/1.12 var(--rp-font); /* tiny-label */ letter-spacing: .04em; text-transform: uppercase; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
+/* Flat tile: one colour for picture and name (no darker name band). */
+.rp-ptile__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 23px; padding: 3px 2px; background: none; color: #fff; font: 700 9px/1.12 var(--rp-font); /* tiny-label */ letter-spacing: .04em; text-transform: uppercase; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
 .rp-ptile[data-fg="dark"] .rp-ptile__mark { color: rgba(0,0,0,.72); }
-.rp-ptile[data-fg="dark"] .rp-ptile__name { color: rgba(0,0,0,.8); background: color-mix(in srgb, var(--tile-colour, #888) 80%, #fff); }
-.rp-ptile[data-enabled="false"] { background: color-mix(in srgb, var(--tile-colour, var(--rp-dim)) 12%, #000); box-shadow: inset 0 0 0 1px var(--rp-m4); }
-.rp-ptile[data-enabled="false"] .rp-ptile__mark, .rp-ptile[data-enabled="false"] .rp-ptile__name { color: color-mix(in srgb, var(--tile-colour) 55%, #777); background: rgba(0,0,0,.25); }
+.rp-ptile[data-fg="dark"] .rp-ptile__name { color: #111; }
+/* Bypassed: still the block colour, only faded, so the chain keeps its colours. */
+.rp-ptile[data-enabled="false"] { background: color-mix(in srgb, var(--tile-colour, var(--rp-dim)) 34%, var(--rp-m2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile-colour, #888) 45%, var(--rp-m2)); }
+.rp-ptile[data-enabled="false"] .rp-ptile__mark, .rp-ptile[data-enabled="false"] .rp-ptile__name { color: color-mix(in srgb, var(--tile-colour) 40%, #ddd); background: none; }
 .rp-ptile[data-selected="true"] { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 0 0 2px var(--rp-m1), 0 0 0 4px var(--tile-colour, var(--rp-dim)); }
 .rp-ptile--add { background: var(--rp-m3); border: 1.5px dashed var(--rp-stroke); box-shadow: none; }
 .rp-ptile--add .rp-ptile__mark, .rp-ptile--add .rp-ptile__name { color: var(--rp-far); background: none; }
@@ -214,7 +216,7 @@ button.rp-screen__pick { overflow: hidden; text-align: center; }
 
 /* One font for every text field (search, name fields, picker search, well selects); beats the
    .ui-input 14px. Placeholder in the same font, dimmed. */
-:root :is(.rp-search, .rp-drawer__search, .rp-picker__search, .rp-side__select, .rp-namefield) :is(input, select, .ui-input) { font: var(--rp-field-font); letter-spacing: .02em; }
+:root :is(.rp-search, .rp-drawer__search, .rp-picker__search, .rp-side__select, .rp-namefield) :is(input, select, .ui-input) { font: var(--rp-field-font); letter-spacing: normal; }
 :root :is(.rp-search, .rp-drawer__search, .rp-picker__search, .rp-namefield) input::placeholder { font: var(--rp-field-font); color: var(--rp-far); opacity: 1; }
 /* A segment that shows a mark (logo) instead of its text; the text stays its accessible name */
 .rp-wellseg > button.rp-wellseg__mark { display: inline-flex; align-items: center; }
@@ -234,3 +236,11 @@ button.rp-screen__pick { overflow: hidden; text-align: center; }
 .rp-screen__row > button.rp-screen__action:hover:not(:disabled) { background: var(--rp-acc); color: var(--rp-m0); }
 .rp-screen__row > button.rp-screen__action:disabled { opacity: .35; }
 .rp-screen__tag { flex: none; padding: 3px 7px; border: 1px solid var(--rp-acc); border-radius: 999px; color: var(--rp-acc); font: 700 11px/1 var(--rp-font); font-style: normal; letter-spacing: .1em; }
+
+/* Chain tiles also carry the old `block-node` class; its dark fill and lift must not win over the flat colour. */
+.rp-ptile.block-node { border: 0; background: var(--tile-colour, var(--rp-dim)); transform: none; }
+.rp-ptile.block-node:hover { transform: none; }
+.rp-ptile.block-node[data-enabled="false"] { background: color-mix(in srgb, var(--tile-colour, var(--rp-dim)) 34%, var(--rp-m2)); }
+.rp-ptile.block-node--empty { border: 1.5px dashed var(--rp-stroke); background: var(--rp-m3); }
+.rp-ptile.block-node { color: #fff; }
+.rp-ptile.block-node[data-fg="dark"] { color: #111; }

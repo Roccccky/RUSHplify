@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { followWindowSize } from "./shell/window-scale";
 import "./styles.css";
 import "./styles/features.css";
 import "./styles/system.css";
@@ -16,5 +17,9 @@ import "./styles/rp-tokens.css";
 import "./styles/rush-shell.css";
 import "./styles/contrast-fixes.css";
 import "./styles/rp-leds.css";
+import "./styles/rp-rig.css";
+import "./styles/rp-dialog.css";
+import "./styles/rp-rooms.css";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+void followWindowSize().catch(() => undefined);

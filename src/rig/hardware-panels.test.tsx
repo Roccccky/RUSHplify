@@ -55,18 +55,45 @@ describe("RIG · hardware assign", () => {
     expect(assign).toHaveBeenCalledWith("Amp A");
   });
 
-  it("shows one target in Classic and two plus Off Position in Auto-Engage", async () => {
-    pedal({ "/Evil/Engine/Pedal1": { PedalMode: 0, PedalAssignmentEdit: 0, Module1: "Unassigned" } });
-    const { container, unmount } = render(<PedalCard pedal={1}/>);
+  it("Classic 1 target, Auto-Engage 2 plus off position, Advanced 4 (mode shared by A and B)", async () => {
+    pedal({ "/Evil/Engine/Pedal1": { PedalMode: 0, PedalAssignmentEdit: 0, Module1: "Unassigned" }, "/Evil/Engine/Pedal2": {} });
+    const { container, unmount } = render(<PedalCard/>);
     await act(async () => {});
     expect(container.querySelectorAll(".rp-exp__lane")).toHaveLength(1);
     expect(screen.queryByLabelText("Off position")).toBeNull();
     unmount();
-    pedal({ "/Evil/Engine/Pedal1": { PedalMode: 2, PedalAssignmentEdit: 1, AutoEngageMode: 1 } });
-    const second = render(<PedalCard pedal={1}/>);
+    pedal({ "/Evil/Engine/Pedal1": { PedalMode: 2, PedalAssignmentEdit: 1 }, "/Evil/Engine/Pedal2": { AutoEngageMode: 1 } });
+    const second = render(<PedalCard/>);
     await act(async () => {});
     expect(second.container.querySelectorAll(".rp-exp__lane")).toHaveLength(2);
+    // Auto-Engage settings belong to the bank shown (B = Pedal2).
     expect(screen.getByLabelText("Off position")).toHaveValue("1");
-    expect(screen.getByRole("radiogroup", { name: "Pedal bank" })).toBeInTheDocument();
+    second.unmount();
+    pedal({ "/Evil/Engine/Pedal1": { PedalMode: 1 }, "/Evil/Engine/Pedal2": {} });
+    expect(render(<PedalCard/>).container.querySelectorAll(".rp-exp__lane")).toHaveLength(4);
+  });
+
+  it("A drives a wah (Pedal1), B the volume (Pedal2); the block goes first, then its parameter", async () => {
+    const tree = { "/Evil/Engine/Pedal1": { PedalMode: 0, PedalAssignmentEdit: 0, PedalAssignment: true, Module1: "Unassigned", ModuleList1: ["Unassigned", "Wah", "Volume"] }, "/Evil/Engine/Pedal2": { Module1: "Unassigned", ModuleList1: ["Unassigned", "Wah", "Volume"] } };
+    const { write } = pedal(tree);
+    vi.mocked(deviceApi.pedalParams).mockImplementation(async (_pedal, _lane, module) => module === "Wah" ? ["Position", "Q"] : ["Level"]);
+    const view = render(<PedalCard/>);
+    await act(async () => {});
+    // B plays now (PedalAssignment): its tab is lit.
+    expect(screen.getByRole("radio", { name: "B" }).querySelector(".rp-dot")).not.toBeNull();
+    await act(async () => { fireEvent.change(screen.getByLabelText("Lane 1 target"), { target: { value: "Wah" } }); });
+    expect(write.mock.calls).toEqual([["/Evil/Engine/Pedal1", { Module1: "Wah" }], ["/Evil/Engine/Pedal1", { Param1: "Position" }]]);
+    await act(async () => { fireEvent.click(screen.getByRole("radio", { name: "B" })); });
+    expect(write).toHaveBeenLastCalledWith("/Evil/Engine/Pedal1", { PedalAssignmentEdit: 1 });
+
+    write.mockClear();
+    view.unmount();
+    pedal({ ...tree, "/Evil/Engine/Pedal1": { ...tree["/Evil/Engine/Pedal1"], PedalAssignmentEdit: 1 } });
+    vi.mocked(deviceApi.pedalParams).mockResolvedValue(["Level"]);
+    const { write: second } = { write: vi.mocked(deviceApi.setProperties) };
+    render(<PedalCard/>);
+    await act(async () => {});
+    await act(async () => { fireEvent.change(screen.getByLabelText("Lane 1 target"), { target: { value: "Volume" } }); });
+    expect(second.mock.calls).toEqual([["/Evil/Engine/Pedal2", { Module1: "Volume" }], ["/Evil/Engine/Pedal2", { Param1: "Level" }]]);
   });
 });

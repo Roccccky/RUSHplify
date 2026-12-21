@@ -90,8 +90,8 @@ export function Display({ name, items, index, onCommit, disabled, dirty, wrap = 
     {naming && onRename && item ? <NameField className="rp-display__name" label={`${name} name`} value={item.label} taken={taken} suggest={suggest} onCancel={() => setNaming(false)} onSubmit={async (next) => { await onRename(next); setNaming(false); }}/>
     : <button type="button" className="rp-display__value" disabled={disabled || !count} onKeyDown={onKeyDown} onClick={() => setOpen((current) => !current)} aria-haspopup="listbox" aria-expanded={open} onDoubleClick={onRename && item && !disabled ? () => { setOpen(false); setNaming(true); } : undefined} aria-label={`${name}: ${item ? `${item.tag ? `${item.tag} ` : ""}${item.label}` : placeholder}${dirty ? ", edited" : ""}. Click for the list.`}>
       {dirty && <i className="rp-display__dirty" aria-hidden="true"/>}
-      {item?.color && <i className="rp-display__dot" style={{ background: item.color }} aria-hidden="true"/>}
       {item?.tag && <b>{item.tag}</b>}
+      {item?.color && <i className="rp-display__dot" style={{ background: item.color }} aria-hidden="true"/>}
       <span>{item?.label ?? placeholder}</span>
     </button>}
     <button type="button" className="rp-display__arrow" aria-label={`Next ${name.toLowerCase()}`} disabled={disabled || atEnd || !count} onClick={() => commit(clamp(index + 1))}>▶</button>

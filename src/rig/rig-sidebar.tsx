@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Pencil, Search, Star, Zap } from "lucide-react";
+import { ChevronDown, Pencil, Search, Star, Zap } from "lucide-react";
 import { BlockPicture } from "../components/rp/block-picture";
 import { inspiredByLabel } from "../domain/block-inspiration";
 import { useEffect, useMemo, useState } from "react";
@@ -31,8 +31,8 @@ export function RigList() {
   const suggest = useRigNameSuggestion(library.find((rig) => rig.loaded)?.name ?? "");
 
   return <aside className="rp-side" aria-label="Rigs"><div className="rp-side__body">
-    <label className="rp-side__select"><select aria-label="Setlist" value={setlist ? listId : ""} onChange={(event) => { setListId(event.target.value); if (event.target.value) store.selectSetlist(event.target.value); }}><option value="">All rigs</option>{store.setlists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select><ChevronDown size={14}/></label>
-    <label className="rp-search"><Search size={13}/><Input aria-label="Search rigs" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search"/></label>
+    <header className="rp-side__head"><label className="rp-side__select"><span aria-hidden="true">{setlist ? setlist.name : "All rigs"}</span><select aria-label="Setlist" value={setlist ? listId : ""} onChange={(event) => { setListId(event.target.value); if (event.target.value) store.selectSetlist(event.target.value); }}><option value="">All rigs</option>{store.setlists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select><ChevronDown size={9}/></label><span className="rp-side__count" aria-hidden="true">{rows.length}</span></header>
+    <label className="rp-search"><Search size={11}/><Input aria-label="Search rigs" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search"/></label>
     <ol className="rp-rig-list">{rows.map((row) => <li key={row.key}>{naming === row.key
       ? <div className="rp-rig-list__naming"><i style={{ background: row.color }}/><NameField label="Rig name" value={row.name} taken={names.filter((name) => name !== row.name)} suggest={row.loaded ? suggest : undefined} onCancel={() => setNaming(null)} onSubmit={async (name) => { await store.renameRig(row.id, name); setNaming(null); }}/></div>
       : <><button className={cn(row.loaded && "on")} aria-current={row.loaded || undefined} onClick={() => open(row)} onDoubleClick={row.loaded && row.id ? () => setNaming(row.key) : undefined} onKeyDown={row.id ? (event) => { if (event.key === "F2") { event.preventDefault(); setNaming(row.key); } } : undefined}><i style={{ background: row.color }}/><span>{row.name}</span></button>
@@ -55,42 +55,45 @@ export function BlockBrowser({ rig, slot, onPicked }: { rig: Rig; slot: number |
   const [expanded, setExpanded] = useState<string | null>(current?.name ?? null);
   const [presets, setPresets] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (initialGroup) setCategory(initialGroup); setExpanded(current?.name ?? null); }, [slot, current?.name]);
+  useEffect(() => { if (initialGroup) setCategory(initialGroup); setExpanded((open) => current?.name ?? open); }, [slot, current?.name]);
   useEffect(() => { if (!expanded || presets[expanded]) return; let disposed = false; void deviceApi.blockPresets(expanded).then((items) => { if (!disposed) setPresets((map) => ({ ...map, [expanded]: items })); }).catch(() => undefined); return () => { disposed = true; }; }, [expanded]);
 
   const favorites = store.favoriteBlockNames;
   const usedNam = new Set(rig.blocks.filter((block) => !block.empty && block.slot !== slot && isNamModule(block.model)).map((block) => parseNamModule(block.model)?.instance));
   const visible = all.filter((block) => (query ? true : category === "favorites" ? favorites.includes(block.name) : blockBelongsToCategoryGroup(block.name, category)) && block.name.toLowerCase().includes(query.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+  // A chosen slot takes the block; without one it goes where it belongs in the chain (drives before the amp,
+  // delay and reverb at the end). Blocks already in the chain stay where they are.
   const pick = async (choice: BlockChoice, preset?: string) => {
-    if (slot === null) return;
     setBusy(true); setError(null);
     try {
-      if (current?.name !== choice.name) await store.addBlock({ ...choice, id: `slot-${slot + 1}`, slot, enabled: true, empty: false, parameters: [] });
-      if (preset !== undefined) await store.loadBlockPreset(`slot-${slot + 1}`, preset);
-      onPicked(slot);
+      const at = slot ?? await store.placeBlock(choice);
+      if (at === null) { setError("The chain is full."); return; }
+      if (slot !== null && current?.name !== choice.name) await store.addBlock({ ...choice, id: `slot-${at + 1}`, slot: at, enabled: true, empty: false, parameters: [] });
+      if (preset !== undefined) await store.loadBlockPreset(`slot-${at + 1}`, preset);
+      onPicked(at);
     } catch (failure) { setError(deviceErrorMessage(failure)); } finally { setBusy(false); }
   };
 
   return <div className="rp-side__body rp-blocks">
-    <label className="rp-search"><Search size={13}/><Input aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search"/></label>
+    <label className="rp-search"><Search size={11}/><Input aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search blocks..."/></label>
     <div className="rp-blocks__cols">
       <nav className="rp-blocks__cats" aria-label="Block categories">
-        <button className={cn(category === "favorites" && !query && "on")} onClick={() => { setCategory("favorites"); setQuery(""); }}><Star size={11}/> Favorites</button>
+        <button className={cn(category === "favorites" && !query && "on")} onClick={() => { setCategory("favorites"); setQuery(""); }}>Favorites</button>
         {BLOCK_CATEGORY_GROUPS.map((group) => <button key={group.id} className={cn(category === group.id && !query && "on")} style={{ "--category-color": BLOCK_CATEGORY_COLORS[group.categories[0]] } as React.CSSProperties} onClick={() => { setCategory(group.id); setQuery(""); }}>{group.label}</button>)}
       </nav>
+      <div className="rp-models__head" aria-hidden="true"><span>{query ? "SEARCH" : category === "favorites" ? "FAVORITES" : (BLOCK_CATEGORY_GROUPS.find((group) => group.id === category)?.label ?? "").toUpperCase()}</span><span>{visible.length} models</span></div>
       <ul className="rp-models" aria-label="Models">
         {slot === null && <li className="rp-models__hint" aria-hidden="true"><Zap size={16}/></li>}
         {error && <li className="rp-models__error" role="alert">{error}</li>}
         {visible.map((block) => { const open = expanded === block.name; const taken = isNamModule(block.name) && usedNam.has(parseNamModule(block.name)?.instance); const list = presets[block.name]; const isCurrent = current?.name === block.name; const favorite = favorites.includes(block.name);
           return <li key={block.moduleTypeId} className={cn(open && "open", isCurrent && "current")} style={{ "--block-color": block.color } as React.CSSProperties}>
             <div className="rp-model">
-              <button className="rp-model__name" disabled={busy || slot === null || taken} title={taken ? "This NAM host is already in the chain" : undefined} onClick={() => void pick(block)}><span className="rp-model__pic"><BlockPicture name={block.name} size={34}/></span><span className="rp-model__text"><span>{block.name}</span>{inspiredByLabel(block.name) && <small>{inspiredByLabel(block.name)}</small>}</span></button>
-              <button className={cn("rp-model__fav", favorite && "on")} aria-label={`${favorite ? "Remove" : "Add"} ${block.name} ${favorite ? "from" : "to"} favorites`} onClick={() => store.toggleFavoriteBlock(block.name)}><Star size={11} fill={favorite ? "currentColor" : "none"}/></button>
-              <button className="rp-model__more" aria-label={`${open ? "Hide" : "Show"} presets for ${block.name}`} aria-expanded={open} onClick={() => setExpanded(open ? null : block.name)}><ChevronRight size={13}/></button>
+              <button className="rp-model__name" aria-expanded={open} disabled={busy} title={taken ? "This NAM host is already in the chain" : undefined} onClick={() => { setExpanded(block.name); if (!taken) void pick(block); }}><span className="rp-model__pic"><BlockPicture name={block.name} size={26}/></span><span className="rp-model__text"><span>{block.name}</span>{inspiredByLabel(block.name) && <small>{inspiredByLabel(block.name)}</small>}</span></button>
+              <button className={cn("rp-model__fav", favorite && "on")} aria-label={`${favorite ? "Remove" : "Add"} ${block.name} ${favorite ? "from" : "to"} favorites`} onClick={() => store.toggleFavoriteBlock(block.name)}><Star size={10} fill={favorite ? "currentColor" : "none"}/></button>
             </div>
             {open && <ul className="rp-presets" aria-label={`${block.name} presets`}>
-              <li><button disabled={busy || slot === null || taken} className={cn(isCurrent && !current?.presetName && "on")} onClick={() => void pick(block, "")}>Default</button></li>
-              {(list ?? []).map((preset) => <li key={preset}><button disabled={busy || slot === null || taken} className={cn(isCurrent && current?.presetName === preset && "on")} onClick={() => void pick(block, preset)}>{preset}</button></li>)}
+              <li><button disabled={busy || taken} className={cn(isCurrent && !current?.presetName && "on")} onClick={() => void pick(block, "")}>Default</button></li>
+              {(list ?? []).map((preset) => <li key={preset}><button disabled={busy || taken} className={cn(isCurrent && current?.presetName === preset && "on")} onClick={() => void pick(block, preset)}>{preset}</button></li>)}
             </ul>}
           </li>; })}
       </ul>

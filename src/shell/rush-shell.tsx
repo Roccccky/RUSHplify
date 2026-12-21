@@ -14,13 +14,13 @@ import { Display } from "./display";
 import { SuggestButton } from "../components/rp/name-field";
 import { NAME_MAX_LENGTH, NAME_PROBLEM_TEXT, nameProblem } from "../domain/names";
 import { useRigNameSuggestion } from "../rig/use-rig-name-suggestion";
-import { useRigNavigator, useSceneNavigator } from "./navigators";
+import { useRigNavigator } from "./navigators";
 import { MAIN_ROOMS, ROOMS, rememberedPage, rememberPage, roomForPage, type Room } from "./rooms";
 
 const noNavigationToggle = { collapsed: false, toggle: () => undefined };
 
 /**
- * RUSHplify frame: header with rooms (RIG · LIBRARY · TOOLS), rig and scene displays, NEW / SAVE,
+ * RUSHplify frame: header with rooms (RIG · LIBRARY · TOOLS), the rig display, NEW / SAVE,
  * device LED, cloud, tuner and ⚙ (SYSTEM); below it the room's sections; then the workspace.
  */
 export function RushShell({ children, overlay }: { children: ReactNode; overlay?: ReactNode }) {
@@ -34,7 +34,6 @@ export function RushShell({ children, overlay }: { children: ReactNode; overlay?
   const auditioningToneId = useAppStore((state) => state.auditioningToneId);
   const tunerOn = useAppStore((state) => state.performanceTunerActive);
   const rig = useRigNavigator();
-  const scene = useSceneNavigator();
 
   const deviceReady = Boolean(device && ["ready", "demo"].includes(device.status));
   const room = roomForPage(page);
@@ -66,7 +65,6 @@ export function RushShell({ children, overlay }: { children: ReactNode; overlay?
         </nav>
         <div className="rp-top__displays">
           <Display className="rp-top__rig" name="Rig" items={rig.items} index={rig.index} onCommit={rig.commit} dirty={rig.dirty} disabled={!deviceReady} placeholder="No rig" onRename={rig.rename} taken={rig.names} suggest={rig.suggest}/>
-          <Display className="rp-top__scene" name="Scene" items={scene.items} index={scene.index} onCommit={scene.commit} disabled={!deviceReady}/>
         </div>
         <div className="rp-top__actions">
           {testRigReturn && <button type="button" className="rp-btn" onClick={() => setPage("tone-cloud")} title="Open the tone browser"><RotateCcw size={14} aria-hidden="true"/>{auditioningToneId ? "AUDITION" : "RETURN"}</button>}
@@ -132,19 +130,42 @@ export function RigFileActions() {
   const [asking, setAsking] = useState(false);
   const current = useRigColour(); const [colour, setColour] = useState(current);
   const [setlist, setSetlist] = useState("");
-  // A stored rig: overwrite it, or keep it and store the changes under a new name. A NEW rig asks for its name.
-  const save = () => { setColour(current); setSetlist(""); if (stored) setAsking(true); else void saveCurrentRig().catch(() => undefined); };
-  const overwrite = () => { setAsking(false); void saveCurrentRig(undefined, colour, setlist || undefined).catch(() => undefined); };
-  const saveAsNew = () => { setAsking(false); useAppStore.setState({ rigNaming: { asNew: true, colour, setlistId: setlist || undefined } }); };
+  // A stored rig: overwrite it (a changed name renames it in the same step), or store the changes as a new rig
+  // under the typed name. A NEW rig asks for its name.
+  const [rigName, setRigName] = useState(name);
+  const [problem, setProblem] = useState<string | null>(null);
+  const save = () => { setColour(current); setSetlist(""); setRigName(name); setProblem(null); if (stored) setAsking(true); else void saveCurrentRig().catch(() => undefined); };
+  const taken = () => { const state = useAppStore.getState(); return state.liveSnapshot?.rigLibrary?.map((rig) => rig.name) ?? state.rigs.map((rig) => rig.name); };
+  const overwrite = () => {
+    const typed = rigName.trim(); const renamed = typed && typed !== name;
+    const found = renamed ? nameProblem(typed, taken(), name) : null; if (found) { setProblem(NAME_PROBLEM_TEXT[found]); return; }
+    setAsking(false); void saveCurrentRig(renamed ? typed : undefined, colour, setlist || undefined).catch(() => undefined);
+  };
+  const saveAsNew = () => {
+    const typed = rigName.trim();
+    // Name unchanged: the naming dialog suggests one from the chain.
+    if (!typed || typed === name) { setAsking(false); useAppStore.setState({ rigNaming: { asNew: true, colour, setlistId: setlist || undefined } }); return; }
+    const found = nameProblem(typed, taken()); if (found) { setProblem(NAME_PROBLEM_TEXT[found]); return; }
+    setAsking(false); void saveCurrentRig(typed, colour, setlist || undefined, { asNew: true }).catch(() => undefined);
+  };
   return <>
     <button type="button" className="rp-btn" onClick={() => void createRig()} title="New rig"><FilePlus2 size={14} aria-hidden="true"/>NEW</button>
     <button type="button" className={cn("rp-btn", dirty && "rp-btn--pri")} onClick={save} title="Save the current rig on the pedal"><Save size={14} aria-hidden="true"/>SAVE</button>
-    <Dialog open={asking} onClose={() => setAsking(false)} title="Save rig" description={name} width="420px"
+    <Dialog open={asking} onClose={() => setAsking(false)} title="Save rig" width="420px"
       footer={<>
         <Button onClick={() => setAsking(false)}>Cancel</Button>
         <Button onClick={saveAsNew}>Save as new</Button>
         <Button variant="primary" onClick={overwrite}>Overwrite</Button>
-      </>}><RigColourPicker value={colour} onChange={setColour}/><SetlistPick value={setlist} onChange={setSetlist}/></Dialog>
+      </>}>
+      <form onSubmit={(event) => { event.preventDefault(); overwrite(); }}>
+        <RigColourPicker value={colour} onChange={setColour}/>
+        <span className="rp-namefield rp-namefield--dialog">
+          <Input aria-label="Rig name" autoFocus maxLength={NAME_MAX_LENGTH + 16} value={rigName} aria-invalid={Boolean(problem) || undefined} onChange={(event) => { setRigName(event.target.value); setProblem(null); }} placeholder="Rig name"/>
+          {problem && <span className="rp-namefield__error" role="alert">{problem}</span>}
+        </span>
+        <SetlistPick value={setlist} onChange={setSetlist}/>
+      </form>
+    </Dialog>
   </>;
 }
 

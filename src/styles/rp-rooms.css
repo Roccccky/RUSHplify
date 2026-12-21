@@ -1,0 +1,200 @@
+/* LIBRARY, TOOLS and SYSTEM in the RIG look: one frame (10 px gaps on --rp-m1), zones as flat surfaces with a
+   3 px corner, a 206 px side column, list rows like the rig list, small uppercase heads, grey text and white
+   only for what is picked or playing. One layer over the room files (rp-library.css, rp-tools.css,
+   rp-settings.css, rp-diagnostics.css, rp-stage.css); `#root` wins over their class chains. */
+
+/* ================= frame and zones ================= */
+#root :is(.rp-lib--three, .rp-tools, .rp-diag, .rp-stage.live-page) { gap: var(--rp-zone-gap); padding: var(--rp-zone-gap); background: var(--rp-m1); }
+#root .rp-lib--three { grid-template-columns: 206px minmax(0, 1fr) 264px; }
+#root .rp-tools { grid-template-columns: 206px minmax(0, 1fr); }
+#root .rp-tools__centre { padding: 0; gap: var(--rp-zone-gap); }
+#root :is(.rp-lib--three > .rp-lib__col, .rp-tools > .rp-side, .rp-tools .rp-zone, .rp-diag .rp-zone, .rp-diag__status, .rp-diag__main, .rp-stage__head, .rp-stage .live-board, .rp-stage .live-inspector) {
+  border: 0; border-radius: var(--rp-zone-radius); background: var(--rp-shell-bot); box-shadow: var(--rp-depth);
+}
+#root .rp-lib--three > .rp-lib__col { padding: 10px; gap: 8px; overflow: hidden; }
+#root .rp-lib--three > .rp-lib__main { padding: 10px 12px; }
+#root .rp-tools > .rp-side { padding: 10px; overflow: hidden; }
+
+/* ================= heads: column labels, titles, counts ================= */
+#root .rp-lib__head { flex: none; min-height: 22px; padding: 0 2px; gap: 8px; color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; text-transform: uppercase; }
+#root .rp-lib__head small { color: var(--rp-label-dim); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-lib__head--main { min-height: 28px; padding: 0 0 8px; box-shadow: inset 0 -1px 0 var(--rp-divider); }
+#root .rp-lib__head--main strong, #root .rp-lib__title > span:not(.rp-namefield) { color: var(--rp-ink); font: 600 12px/1.5 var(--rp-font); letter-spacing: .14em; text-transform: uppercase; }
+#root .rp-lib__title .rp-namefield__input { height: 24px; font-size: 11px; letter-spacing: .06em; }
+#root .rp-zone__head { min-height: 38px; padding: 6px 10px; gap: 10px; box-shadow: inset 0 -1px 0 var(--rp-divider); color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; text-transform: uppercase; }
+
+/* icon tools in heads and rows: the card's raised glyph buttons */
+#root :is(.rp-lib__head, .rp-lib__rows, .rp-lib__rigtools, .rp-zone__head, .rp-diag__status, .rp-stage__head) :is(.icon-button, .rp-ibtn) {
+  width: 24px; height: 22px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-label);
+}
+#root :is(.rp-lib__head, .rp-lib__rows, .rp-lib__rigtools, .rp-zone__head, .rp-diag__status, .rp-stage__head) :is(.icon-button, .rp-ibtn):hover:not(:disabled) { background: var(--rp-raised-hover); color: var(--rp-ink); }
+#root :is(.rp-lib__head, .rp-lib__rows, .rp-lib__rigtools, .rp-zone__head, .rp-diag__status, .rp-stage__head) :is(.icon-button, .rp-ibtn) svg { width: 12px; height: 12px; }
+#root .rp-lib__rows .icon-button { background: none; box-shadow: none; }
+#root .rp-lib__rows li:hover .icon-button { background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); }
+#root .rp-zone__head .rp-ibtn--on { background: var(--rp-hl); color: #fff; }
+#root .rp-lib__head .ui-button, #root .rp-lib__save { height: 24px; min-height: 0; padding: 0 10px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .08em; }
+#root .rp-lib__save:not(.rp-lib__save--clean) { background: var(--rp-hl); box-shadow: var(--rp-hl-glow); color: #fff; }
+#root .rp-lib__save--clean { color: var(--rp-label-dim); }
+#root .rp-lib__save svg { width: 11px; height: 11px; }
+
+/* ================= lists: rows like the rig list ================= */
+#root .rp-lib__list { display: flex; flex-direction: column; gap: 4px; padding: 0; }
+#root .rp-lib__list button { gap: 8px; padding: 6px 10px; border-radius: var(--rp-radius-ui); color: var(--rp-label); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: normal; }
+#root .rp-lib__list button:hover:not(:disabled) { background: color-mix(in srgb, var(--rp-raised) 60%, transparent); color: var(--rp-ink); }
+#root .rp-lib__list button.on { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); color: var(--rp-ink); font-weight: 600; }
+#root .rp-lib__list button > small { color: var(--rp-label-dim); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-lib__list button > svg { width: 12px; height: 12px; color: var(--rp-label-dim); }
+#root .rp-lib__list i, #root .rp-lib__rows i { width: 8px; height: 8px; border-radius: 1px; }
+#root .rp-lib__rigs li { border-radius: var(--rp-radius-ui); }
+#root .rp-lib__rigs li.current { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); }
+#root .rp-lib__rigs li.current .rp-lib__add { color: var(--rp-ink); font-weight: 600; }
+#root .rp-lib__rigtools em, #root .rp-lib__live, #root .rp-lib__rows em { color: var(--rp-label-dim); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .1em; }
+#root .rp-lib__rows li.current em { color: var(--rp-text-2); }
+#root .rp-lib__colour > button, #root .rp-lib__list .rp-lib__colour > button { width: 8px; height: 8px; padding: 0; border-radius: 1px; }
+#root .rp-lib__rigs .rp-lib__colour { padding-left: 10px; }
+#root .rp-lib__search { margin: 0 0 4px; }
+
+/* setlist, files and backup rows: compact, grey; the loaded rig in ink with the red edge */
+#root .rp-lib__rows { padding: 6px 0 0; }
+#root .rp-lib__rows li { min-height: 34px; gap: 10px; padding: 2px 8px; border-bottom: 1px solid var(--rp-divider); border-radius: 0; }
+#root .rp-lib__rows li:hover { background: color-mix(in srgb, var(--rp-raised) 45%, transparent); }
+#root .rp-lib__rows li.current { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); }
+#root .rp-lib__rows b { width: 20px; color: var(--rp-label-dim); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-lib__name { color: var(--rp-text-2); font: 500 11px/1.5 var(--rp-font); letter-spacing: .02em; }
+#root .rp-lib__rows li.current .rp-lib__name { color: var(--rp-ink); font-weight: 600; }
+#root .rp-lib__rows--plain li { min-height: 30px; }
+#root .rp-lib__path, #root .rp-files__where { color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-lib__grip { color: var(--rp-label-dim); }
+#root .rp-lib__empty { color: var(--rp-empty-ink); }
+#root .rp-lib__sort { margin: 0 0 4px; }
+#root .rp-lib__families button { width: 13px; height: 13px; border-radius: var(--rp-radius-ui); }
+
+/* FILES: kind switch, slot list */
+#root .rp-files__kind { padding: 0 0 4px; }
+#root .rp-files .rp-lib__rows li { min-height: 30px; }
+#root .rp-files__slots button > span b { color: var(--rp-text-2); font-weight: 600; }
+#root .rp-files__slots button.on > span b { color: var(--rp-ink); }
+#root .rp-files__slots button > span small, #root .rp-files__error { color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+
+/* BACKUP: facts as label + value */
+#root .rp-lib__facts { gap: 10px 18px; margin: 10px 2px 14px; }
+#root .rp-lib__facts div { gap: 2px; }
+#root .rp-lib__facts dt, #root .rp-lib__sub { color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; text-transform: uppercase; }
+#root .rp-lib__facts dd { color: var(--rp-text-2); font: 500 11px/1.5 var(--rp-font); }
+#root .rp-lib__sub { margin: 4px 2px 6px; }
+#root .rp-lib__head .rp-lib__restore { width: auto; height: 22px; gap: 6px; padding: 0 10px; color: var(--rp-text-2); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .1em; }
+
+/* segments (sort, kind, event log tabs, tuner display): the card's segment */
+#root :is(.rp-lib, .rp-tools, .rp-diag, .rp-settings) .rp-wellseg { gap: 2px; padding: 2px; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root :is(.rp-lib, .rp-tools, .rp-diag, .rp-settings) .rp-wellseg > button { min-height: 0; height: auto; padding: 3px 8px; border-radius: var(--rp-radius-ui); color: var(--rp-label); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .04em; }
+#root :is(.rp-lib, .rp-tools, .rp-diag, .rp-settings) .rp-wellseg > button:hover:not(.on) { color: var(--rp-ink); }
+#root :is(.rp-lib, .rp-tools, .rp-diag, .rp-settings) .rp-wellseg > button.on { background: var(--rp-hl); color: #fff; font-weight: 600; }
+
+/* ================= TOOLS ================= */
+#root .rp-tuner__screen { margin: 18px auto 22px; padding: 22px 24px 24px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root :is(.rp-tuner__track, .rp-strobe__row) { border-radius: var(--rp-radius-ui); background: var(--rp-m2); box-shadow: var(--rp-inset); }
+#root .rp-tuner__track b { border-radius: 1px; }
+#root .rp-tuner__cents { color: var(--rp-label); font: 600 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-tuner__ref select, #root .rp-zone__head .rp-side__select > span { color: var(--rp-text-2); }
+#root .rp-drums__bar { color: var(--rp-label); font: 600 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-drums__top { padding: 10px; }
+#root .rp-geq__screen { margin: 10px 10px 0; padding: 6px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); }
+/* the knob sections wrap into rows here (many sections, a whole zone of height); dials keep one size */
+#root :is(.rp-drums, .rp-geq) > .rp-pgroups { --knob: 42px !important; flex: none; width: auto; flex-wrap: wrap; row-gap: 14px; margin: 10px; padding: 10px 8px; overflow: visible; }
+#root :is(.rp-drums, .rp-geq) > .rp-pgroups > .rp-pgroup { flex: var(--units, 1) 1 calc(var(--units, 1) * 54px + 12px); }
+
+/* STAGE */
+#root .rp-stage__head { padding: 6px 10px; }
+#root .rp-stage .stage-tabs > button { height: 24px; padding: 0 10px; border-radius: var(--rp-radius-ui); color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .1em; }
+#root .rp-stage .stage-tabs > button.active { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); color: var(--rp-ink); }
+#root .rp-stage .stage-tabs > button > span { color: var(--rp-label-dim); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-stage__bpm strong { color: var(--rp-text-2); font: 600 14px/1 var(--rp-font); }
+#root .rp-stage__bpm small { color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-stage .live-board { padding: 10px; }
+/* pads like the RIG footer: a hint of the colour when idle, stronger when on, a small LED on top */
+#root .rp-stage .live-pad { border-radius: var(--rp-radius-ui); background: color-mix(in srgb, var(--pad-color, var(--rp-raised)) 5%, var(--rp-raised)); box-shadow: var(--rp-raised-shadow); }
+#root .rp-stage .live-pad:is(.active, .pressed) { background: color-mix(in srgb, var(--pad-color) 34%, var(--rp-raised)); box-shadow: var(--rp-raised-shadow); }
+#root .rp-stage .live-pad::after { left: 50%; right: auto; top: 10px; width: 24px; height: 3px; margin-left: -12px; border-radius: 999px; background: color-mix(in srgb, var(--pad-color, var(--rp-m5)) 22%, var(--rp-led-off, #1b1d20)); box-shadow: none; }
+#root .rp-stage .live-pad:is(.active, .pressed)::after { background: var(--pad-color); box-shadow: 0 0 4px var(--pad-color), 0 0 10px color-mix(in srgb, var(--pad-color) 70%, transparent); }
+#root .rp-stage .live-pad.active .live-pad__icon { color: var(--rp-ink); }
+#root .rp-stage .live-pad strong { color: var(--rp-text-2); font: 600 11px/1.3 var(--rp-font); letter-spacing: .12em; }
+#root .rp-stage .live-pad.active strong { color: var(--rp-ink); }
+#root .rp-stage .live-pad small { color: var(--rp-label); font: 400 9.5px/1.4 var(--rp-font); /* tiny-label */ }
+#root .rp-stage .live-pad__slot { top: 16px; left: 10px; color: var(--rp-label-dim); font: 600 9px/1 var(--rp-font); /* tiny-label */ }
+#root .rp-stage .live-pad__icon { color: var(--rp-label); }
+#root .rp-stage .live-pad--empty { background: var(--rp-m2); box-shadow: var(--rp-inset); color: var(--rp-label-dim); }
+#root .rp-stage .live-pad--empty :is(strong, span) { color: var(--rp-label-dim); font: 500 10px/1.4 var(--rp-font); /* tiny-label */ letter-spacing: .04em; }
+
+/* ================= SYSTEM · SETTINGS: side column + one zone, like the other rooms ================= */
+#root .rp-settings { grid-template-columns: 206px minmax(0, 1fr); gap: var(--rp-zone-gap); max-width: none; height: 100%; min-height: 0; margin: 0; padding: var(--rp-zone-gap); border: 0; border-radius: 0; background: var(--rp-m1); box-shadow: none; overflow: hidden; }
+#root .rp-settings__nav, #root .rp-settings__body { border-radius: var(--rp-zone-radius); background: var(--rp-shell-bot); box-shadow: var(--rp-depth); }
+#root .rp-settings__nav { gap: 4px; padding: 10px; overflow-y: auto; scrollbar-width: none; }
+#root .rp-settings__nav button { gap: 10px; height: auto; padding: 6px 10px; border-radius: var(--rp-radius-ui); color: var(--rp-label); font: 500 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .06em; }
+#root .rp-settings__nav button svg { width: 12px; height: 12px; color: var(--rp-label-dim); }
+#root .rp-settings__nav button:hover { background: color-mix(in srgb, var(--rp-raised) 60%, transparent); color: var(--rp-ink); }
+#root .rp-settings__nav button.on { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); color: var(--rp-ink); font-weight: 600; }
+#root .rp-settings__nav button.on svg { color: var(--rp-text-2); }
+#root .rp-settings__body { min-height: 0; padding: 14px 20px 24px; overflow-y: auto; scrollbar-width: thin; }
+#root .rp-settings__title { margin: 0 0 6px; padding-bottom: 10px; box-shadow: inset 0 -1px 0 var(--rp-divider); color: var(--rp-ink); font: 600 12px/1.5 var(--rp-font); letter-spacing: .14em; }
+#root .rp-set-heading { margin: 18px 0 2px; color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; }
+#root .rp-set-heading:first-of-type { margin-top: 10px; }
+#root .rp-set-row { min-height: 38px; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--rp-divider); }
+#root .rp-set-row__label { gap: 2px; color: var(--rp-text-2); font: 500 11px/1.4 var(--rp-font); letter-spacing: .02em; }
+#root .rp-set-row__label small { color: var(--rp-label); font: 400 10px/1.4 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-set-row__control { gap: 6px; }
+#root .rp-set-row__control :is(.ui-select, select) { min-width: 180px; height: 24px; min-height: 0; padding: 0 24px 0 8px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-ink); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-set-row__control .ui-input { width: 220px; height: 24px; min-height: 0; padding: 0 8px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-ink); font: var(--rp-field-font); }
+#root .rp-set-row__control .ui-button { height: 24px; min-height: 0; padding: 0 10px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .1em; }
+#root .rp-set-row__control .ui-button:hover:not(:disabled) { background: var(--rp-raised-hover); color: var(--rp-ink); }
+#root .rp-set-value { color: var(--rp-text-2); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-set-led { width: 6px; height: 6px; }
+#root .rp-set-off { color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-settings .rp-seg { gap: 2px; padding: 2px; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-settings .rp-seg > button { min-height: 0; height: 20px; padding: 0 8px; border: 0; border-radius: var(--rp-radius-ui); background: none; color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .08em; }
+#root .rp-settings .rp-seg > button:is(.on, [aria-pressed="true"], [aria-checked="true"]) { background: var(--rp-hl); color: #fff; }
+
+/* About: wordmark, version, credits as plain rows */
+#root .about-panel { color: var(--rp-text-2); font: 400 11px/1.6 var(--rp-font); }
+#root .about-panel :is(h1, h2, h3) { color: var(--rp-ink); font: 600 12px/1.5 var(--rp-font); letter-spacing: .14em; text-transform: uppercase; }
+#root .about-panel :is(p, li, small) { color: var(--rp-text-2); font-size: 11px; }
+#root .about-panel__legal, #root .about-panel__legal * { color: var(--rp-label); }
+#root .about-panel a, #root .about-link { color: var(--rp-text-2); text-decoration-color: var(--rp-label-dim); }
+#root .about-panel a:hover, #root .about-link:hover { color: var(--rp-ink); }
+
+/* ================= DIAGNOSTICS ================= */
+#root .rp-diag__status { padding: 8px 12px; gap: 16px; }
+#root .rp-diag__stats dt { color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; }
+#root .rp-diag__stats dd { color: var(--rp-text-2); font: 500 11px/1.5 var(--rp-font); }
+#root .rp-diag__main > :first-child { padding: 8px 10px; box-shadow: inset 0 -1px 0 var(--rp-divider); }
+#root .rp-diag__event { padding: 6px 12px; gap: 12px; box-shadow: inset 0 -1px 0 var(--rp-divider); color: var(--rp-text-2); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-diag__event time { color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-diag__event b { color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .1em; }
+#root .rp-diag__event small { color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-diag__caps li { box-shadow: inset 0 -1px 0 var(--rp-divider); color: var(--rp-text-2); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+
+/* DRUMS: play and the four pads as flat tiles like the RIG footer; colour dim when idle, stronger when on */
+#root .rp-tools > .rp-side .rp-side__body { padding: 0; }
+#root .rp-drums__top { grid-template-columns: minmax(260px, 1fr) 80px auto; align-items: stretch; gap: 6px; }
+#root .rp-drums__pads { display: grid; grid-template-columns: repeat(4, 80px); gap: 6px; }
+#root .rp-drums__play, #root .rp-drums__pads .rp-fsw {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
+  width: auto; height: auto; min-height: 0; padding: 9px 8px 8px;
+  border: 0; border-radius: var(--rp-radius-ui);
+  background: color-mix(in srgb, var(--card-colour) 5%, var(--rp-raised)); box-shadow: var(--rp-stomp-shadow, var(--rp-raised-shadow));
+  color: var(--rp-text-2); cursor: pointer; transition: background .12s ease, transform .08s ease;
+}
+#root .rp-drums__play:hover, #root .rp-drums__pads .rp-fsw:hover { background: color-mix(in srgb, var(--card-colour) 10%, var(--rp-raised)); }
+#root .rp-drums__play:active, #root .rp-drums__pads .rp-fsw:active { transform: translateY(1px); }
+#root .rp-drums__play.on, #root .rp-drums__pads .rp-fsw[data-on="true"] { background: color-mix(in srgb, var(--card-colour) 34%, var(--rp-raised)); border: 0; color: var(--rp-ink); box-shadow: var(--rp-stomp-shadow, var(--rp-raised-shadow)); }
+#root .rp-drums__play svg { width: 20px; height: 20px; margin: 6px 0 0; }
+#root .rp-drums__play span { color: inherit; font: 600 9.5px/1.25 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-drums__pads .rp-fsw__disc { display: none; }
+#root .rp-drums__pads .rp-fsw__stripe { display: block; flex: none; width: 18px; height: 3px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--card-colour) 22%, var(--rp-led-off)); box-shadow: none; }
+#root .rp-drums__pads .rp-fsw[data-on="true"] .rp-fsw__stripe { background: var(--card-colour); box-shadow: 0 0 4px var(--card-colour), 0 0 10px color-mix(in srgb, var(--card-colour) 70%, transparent); }
+#root .rp-drums__pads .rp-fsw__caption { margin-top: auto; color: var(--rp-text-2); font: 600 9.5px/1.25 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-drums__pads .rp-fsw[data-on="true"] .rp-fsw__caption { color: var(--rp-ink); }
+#root :is(.rp-lib, .rp-tools, .rp-diag, .rp-settings) .rp-wellseg > button.on small { color: #fff; opacity: .75; }
+#root .about-credits { gap: 6px; }
+#root .about-credits li { padding: 8px 12px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-m2); box-shadow: var(--rp-inset); }
+#root .about-credits li :is(strong, b) { color: var(--rp-text-2); font: 600 11px/1.5 var(--rp-font); }
+#root .about-credits li span { color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }

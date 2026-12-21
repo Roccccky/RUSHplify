@@ -1,0 +1,75 @@
+/* Dialogs in the RIG look: one flat surface, the shared 3 px corner, monospace, small spaced titles.
+   They open inside #root (components/ui Dialog), so #root rules outrank the older workspace styles. */
+#root .dialog-backdrop { background: rgba(8, 9, 10, .72); backdrop-filter: blur(3px); }
+#root .dialog { border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-m1); box-shadow: 0 18px 48px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .04); color: var(--rp-ink); font-family: var(--rp-font); }
+#root .dialog__header { align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 0; background: var(--rp-m2); }
+#root .dialog__header h2 { margin: 0; color: var(--rp-ink); font: 700 11px/1.5 var(--rp-font); letter-spacing: .12em; text-transform: uppercase; }
+#root .dialog__header p { margin: 2px 0 0; color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .dialog__header .icon-button { display: grid; place-items: center; width: 24px; height: 22px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); }
+#root .dialog__header .icon-button:hover { background: var(--rp-raised-hover); color: var(--rp-ink); }
+#root .dialog__header .icon-button svg { width: 13px; height: 13px; }
+#root .dialog__body { padding: 14px; color: var(--rp-text-2); font: 400 11px/1.5 var(--rp-font); }
+#root .dialog__footer { gap: 6px; padding: 8px 14px; border-top: 0; background: var(--rp-m2); }
+#root .dialog .ui-button { height: 24px; min-height: 0; padding: 0 12px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-ink); font: 600 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .1em; text-transform: uppercase; transform: none; filter: none; }
+#root .dialog .ui-button:hover:not(:disabled) { background: var(--rp-raised-hover); }
+#root .dialog .ui-button--primary { background: var(--rp-hl); box-shadow: var(--rp-hl-glow); color: #fff; }
+#root .dialog .ui-button--primary:hover:not(:disabled) { background: var(--rp-hl); filter: brightness(1.08); }
+#root .dialog .ui-button--danger { background: var(--rp-raised); color: var(--rp-hl-ink); }
+
+/* big block EQ: the graph in a well, the card's knobs below it, curve in the block colour */
+#root .rp-eqdlg .graphic-eq-dialog { display: flex; flex-direction: column; gap: 10px; }
+#root .rp-eqdlg .graphic-eq { border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-eqdlg .eq-plot-bg { fill: none; stroke: none; }
+#root .rp-eqdlg :is(.eq-grid-minor, .eq-grid-major) { stroke: var(--rp-divider); }
+#root .rp-eqdlg .eq-zero-line { stroke: var(--rp-eq-zero); stroke-width: 1; stroke-dasharray: 3 3; }
+#root .rp-eqdlg .eq-curve { stroke: var(--card-colour, var(--rp-ink)); stroke-width: 2; stroke-dasharray: none; }
+#root .rp-eqdlg .eq-curve-fill { fill: var(--card-colour, var(--rp-ink)); fill-opacity: .1; }
+#root .rp-eqdlg .eq-curve-glow { stroke: var(--card-colour, var(--rp-ink)); stroke-opacity: .18; }
+#root .rp-eqdlg .graphic-eq--disabled :is(.eq-curve, .eq-curve-fill) { opacity: .45; }
+#root .rp-eqdlg .eq-band-dot, #root .rp-eqdlg .eq-band-handle.active .eq-band-dot { fill: var(--rp-raised) !important; stroke: var(--card-colour, var(--rp-ink)) !important; stroke-width: 2 !important; filter: none; }
+#root .rp-eqdlg .eq-band-index { fill: var(--rp-ink) !important; font: 700 9px var(--rp-font) !important; } /* tiny-label */
+#root .rp-eqdlg .eq-cutoff line { stroke: var(--rp-label); stroke-width: 1; stroke-dasharray: 3 3; }
+#root .rp-eqdlg .eq-cutoff path { fill: var(--rp-label); filter: none; }
+#root .rp-eqdlg .eq-cutoff text { fill: var(--rp-label) !important; font: 600 8px var(--rp-font) !important; } /* tiny-label */
+#root .rp-eqdlg :is(.eq-cutoff:hover, .eq-cutoff.active) line { stroke: var(--rp-ink); }
+#root .rp-eqdlg .eq-cutoff.active path { fill: var(--rp-ink); }
+#root .rp-eqdlg .eq-graph-status span { color: var(--rp-label); font: 600 8px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .12em; }
+#root .rp-eqdlg .eq-graph-status span i { background: var(--card-colour, var(--rp-ink)); box-shadow: none; }
+#root .rp-eqdlg .eq-graph-status strong { color: var(--rp-text-2); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-eqdlg .eq-axis span { color: var(--rp-label); font: 400 8px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-eqdlg .rp-eqdlg__knobs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 14px 22px; padding: 12px; border-radius: var(--rp-well-radius); background: var(--rp-m2); }
+#root .rp-eqdlg .eq-db-label { fill: var(--rp-label) !important; font: 500 8px var(--rp-font) !important; } /* tiny-label */
+/* bypassed shows as the dimmed curve, no badge */
+#root .rp-eqdlg .graphic-eq--disabled::after { content: none; }
+
+/* screen menus (Category / Model / Preset rows; they open in <body>): the block list look, small type, flat rows */
+body .rp-menu { padding: 4px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-m2); box-shadow: 0 14px 36px rgba(0, 0, 0, .6), inset 0 0 0 1px var(--rp-divider); scrollbar-width: none; font-family: var(--rp-font); }
+body .rp-menu > li + li { margin-top: 2px; }
+body .rp-menu button { gap: 8px; min-height: 26px; padding: 3px 6px; border-radius: var(--rp-radius-ui); color: var(--rp-ink); font: 600 10.5px/1.2 var(--rp-font); /* tiny-label */ }
+body .rp-menu button:hover, body .rp-menu [aria-selected="true"] button { background: var(--rp-raised); }
+body .rp-menu [aria-selected="true"] button { box-shadow: inset 2px 0 0 var(--rp-hl); }
+body .rp-menu__pic { width: 26px; height: 26px; border-radius: var(--rp-radius-ui); }
+body .rp-menu__pic :is(svg, img) { width: 26px; height: 26px; }
+body .rp-menu__text strong { font: 600 10.5px/1.2 var(--rp-font); /* tiny-label */ }
+body .rp-menu__text small { color: var(--rp-label); font: 400 8.5px/1.2 var(--rp-font); /* tiny-label */ }
+
+/* "add block" picker over an empty slot (opens in <body>): flat, 3 px corners, small type; categories keep the
+   HeadRush colour as a full flat tile */
+body .rp-picker { border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-m2); box-shadow: 0 14px 36px rgba(0, 0, 0, .6), inset 0 0 0 1px var(--rp-divider); font-family: var(--rp-font); }
+body .rp-picker__head { gap: 6px; padding: 6px; border-bottom: 0; }
+body .rp-picker__slot { width: 24px; height: 24px; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); font: 600 9.5px/1 var(--rp-font); /* tiny-label */ }
+body .rp-picker__search { height: 24px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-label); }
+body .rp-picker__search svg { width: 11px; height: 11px; }
+body .rp-picker__search input { font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+body .rp-picker__cats { gap: 4px; padding: 0 6px 6px; scrollbar-width: none; }
+body .rp-picker__cat { gap: 4px; height: 46px; border-radius: var(--rp-radius-ui); box-shadow: var(--rp-raised-shadow); font: 700 9px/1.2 var(--rp-font); /* tiny-label */ letter-spacing: .04em; }
+body .rp-picker__cat svg { width: 13px; height: 13px; }
+body .rp-picker__cat[data-fg="dark"] { color: var(--rp-tile-ink-dark); }
+body .rp-picker__cat:hover { filter: brightness(1.08); }
+body .rp-picker__models { padding: 4px; scrollbar-width: none; }
+body .rp-picker__model { gap: 8px; min-height: 26px; padding: 3px 6px; border-radius: var(--rp-radius-ui); }
+body .rp-picker__model:hover:not(:disabled) { background: var(--rp-raised); }
+body .rp-picker__model :is(svg.rp-art, .rp-picture, img) { width: 26px; height: 26px; }
+body .rp-picker__text strong { font: 600 10.5px/1.2 var(--rp-font); /* tiny-label */ }
+body .rp-picker__text small { color: var(--rp-label); font: 400 8.5px/1.2 var(--rp-font); /* tiny-label */ }
+body .rp-picker__none { color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }

@@ -115,6 +115,21 @@ describe("preset names in the card", () => {
 
     fireEvent.click(within(card).getByRole("button", { name: "Save preset" }));
     await enter(within(card).getByRole("textbox", { name: "New preset name" }), "Edge");
-    expect(create).toHaveBeenCalledWith(drive.name, 17, "Edge");
+    expect(create).toHaveBeenCalledWith(drive.name, "Edge");
+  });
+
+  it("deletes the loaded preset with two clicks, without window.confirm", async () => {
+    vi.spyOn(deviceApi, "blockPresets").mockResolvedValue(["Crunch", "Solo"]);
+    const remove = vi.spyOn(deviceApi, "deleteBlockPreset").mockResolvedValue();
+    const confirm = vi.spyOn(window, "confirm");
+    render(<ChainPage/>);
+    const drive = useAppStore.getState().rigs[0].blocks.find((block) => block.id === "b-drive")!;
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${drive.name}, slot`) }));
+    const card = screen.getByRole("complementary", { name: "Inspector" });
+    fireEvent.click(within(card).getByRole("button", { name: "Delete preset" }));
+    expect(remove).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Confirm: Delete preset" })));
+    expect(remove).toHaveBeenCalledWith(drive.name, "Crunch");
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

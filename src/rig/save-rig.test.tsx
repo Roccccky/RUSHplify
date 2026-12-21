@@ -50,7 +50,7 @@ describe("SAVE reaches the pedal", () => {
     const write = vi.spyOn(deviceApi, "setProperties").mockResolvedValue({ status: 200, body: {} });
     render(<Rig/>);
     if (!screen.queryByRole("group", { name: "Footswitch bank A" })) fireEvent.click(screen.getByRole("button", { name: "Bank down" }));
-    fireEvent.click(screen.getByRole("button", { name: "Footswitch 1, bank A" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Footswitch 1, bank A" }));
     const card = screen.getByRole("complementary", { name: "Inspector" });
     fireEvent.change(within(card).getByRole("combobox", { name: "Footswitch target" }), { target: { value: "Looper" } });
     // A target without an action is dropped by the pedal when the rig is stored.
@@ -89,6 +89,27 @@ describe("SAVE reaches the pedal", () => {
     await useAppStore.getState().saveCurrentRig("Marty Clean Bright");
     expect(call).toHaveBeenCalledWith(RIGS, "saveRigAs", ["Marty Clean Bright", -1]);
     expect(call).not.toHaveBeenCalledWith(RIGS, "saveRig", []);
+    expect(useAppStore.getState().rigNaming).toBeNull();
+  });
+
+  it("Overwrite with a changed name renames the rig in the same step; Save as new takes the typed name", async () => {
+    const call = pedal();
+    render(<Rig/>);
+    fireEvent.click(screen.getByRole("button", { name: /SAVE/ }));
+    const field = screen.getByRole("textbox", { name: "Rig name" });
+    expect(field).toHaveValue("Marty Clean");
+    fireEvent.change(field, { target: { value: "Marty Glass" } });
+    fireEvent.click(screen.getByRole("button", { name: "Overwrite" }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith(RIGS, "saveRig", []));
+    expect(call).toHaveBeenCalledWith(RIGS, "renameLoadedRig", ["Marty Glass"]);
+    expect(call.mock.calls.findIndex((args) => args[1] === "renameLoadedRig")).toBeLessThan(call.mock.calls.findIndex((args) => args[1] === "saveRig"));
+
+    call.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /SAVE/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Rig name" }), { target: { value: "Marty Glass 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith(RIGS, "saveRigAs", ["Marty Glass 2", -1]));
+    expect(call).not.toHaveBeenCalledWith(RIGS, "renameLoadedRig", expect.anything());
     expect(useAppStore.getState().rigNaming).toBeNull();
   });
 

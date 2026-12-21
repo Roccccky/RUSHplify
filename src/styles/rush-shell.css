@@ -33,7 +33,7 @@
   background: none;
   color: var(--rp-far);
   font: 700 12px/1 var(--rp-font);
-  letter-spacing: .14em;
+  letter-spacing: .06em;
   white-space: nowrap;
   cursor: pointer;
   transition: color .12s var(--rp-ease), background .12s var(--rp-ease);
@@ -44,7 +44,6 @@
 
 .rp-top__displays { flex: 1; display: flex; justify-content: center; gap: 8px; min-width: 0; }
 .rp-top__rig { flex: 0 1 380px; min-width: 190px; }
-.rp-top__scene { flex: 0 0 132px; }
 .rp-top__actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
 /* Display (NAMplify screen): dark glass, light edge, triangle arrows. */
@@ -134,7 +133,7 @@
   box-shadow: var(--rp-raise-shadow);
   color: var(--rp-dim);
   font: 700 11px/1 var(--rp-font);
-  letter-spacing: .14em;
+  letter-spacing: .06em;
   white-space: nowrap;
   cursor: pointer;
 }

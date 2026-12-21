@@ -9,7 +9,7 @@ import "../../styles/rp-controls.css";
 
 type Style = React.CSSProperties & Record<`--${string}`, string | number>;
 
-const R = 42, CX = 50, CY = 50;
+const R = 38, CX = 50, CY = 50;
 const A0 = -225 * Math.PI / 180, A1 = 45 * Math.PI / 180;
 const point = (angle: number, radius = R) => [CX + radius * Math.cos(angle), CY + radius * Math.sin(angle)] as const;
 function arc(from: number, to: number) {
@@ -17,24 +17,27 @@ function arc(from: number, to: number) {
   return `M ${x0} ${y0} A ${R} ${R} 0 ${Math.abs(to - from) > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;
 }
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const format = (value: number, unit?: string) => `${Number.isInteger(value) ? value : Math.abs(value) < 10 ? value.toFixed(2) : value.toFixed(1)}${unit ? ` ${unit}` : ""}`;
+const format = (value: number, unit?: string) => `${Number.isInteger(value) ? value : Math.abs(value) < 1 ? value.toFixed(2) : value.toFixed(1)}${unit ? ` ${unit}` : ""}`;
 
-/** Ring knob. Drag up/down, wheel, arrow keys; double-click returns to `reset` when given. */
-export function Knob({ label, value, min = 0, max = 100, step, unit, colour, small, disabled, reset, onChange }: {
-  label: string; value: number; min?: number; max?: number; step?: number; unit?: string; colour?: string; small?: boolean; disabled?: boolean; reset?: number; onChange: (value: number) => void;
+/** Ring knob. Drag up/down, wheel, arrow keys; double-click returns to `reset` when given. A `detent` (0 dB)
+ *  catches the knob while dragging or scrolling across it. */
+export function Knob({ label, value, min = 0, max = 100, step, unit, colour, small, disabled, reset, detent, onChange }: {
+  label: string; value: number; min?: number; max?: number; step?: number; unit?: string; colour?: string; small?: boolean; disabled?: boolean; reset?: number; detent?: number; onChange: (value: number) => void;
 }) {
   const span = max - min || 1; const unitStep = step ?? span / 100;
   const fraction = clamp((value - min) / span, 0, 1);
-  const angle = A0 + (A1 - A0) * fraction; const [qx, qy] = point(angle, 26); const [px, py] = point(angle, 40);
+  const angle = A0 + (A1 - A0) * fraction; const [qx, qy] = point(angle, 8); const [px, py] = point(angle, 23);
   const drag = useRef<{ y: number; value: number } | null>(null);
   const snap = (next: number) => { const stepped = step ? Math.round((next - min) / step) * step + min : next; return clamp(Number(stepped.toFixed(4)), min, max); };
   const commit = (next: number) => { const value = snap(next); onChange(value); };
+  // Near the detent, or moving across it, the knob stops there.
+  const caught = (from: number, next: number) => detent !== undefined && (Math.abs(next - detent) < span * 0.025 || (from - detent) * (next - detent) < 0) ? detent : next;
   return <div className={cn("rp-knob", small && "rp-knob--small")} data-disabled={disabled || undefined} style={colour ? { "--knob-colour": colour } as Style : undefined}>
     <div className="rp-knob__dial" role="slider" tabIndex={disabled ? -1 : 0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={format(value, unit)} aria-disabled={disabled || undefined}
       onPointerDown={(event) => { if (disabled) return; event.currentTarget.setPointerCapture?.(event.pointerId); drag.current = { y: event.clientY, value }; }}
-      onPointerMove={(event) => { if (!drag.current) return; const delta = (drag.current.y - event.clientY) / (event.shiftKey ? 600 : 160); commit(drag.current.value + delta * span); }}
+      onPointerMove={(event) => { if (!drag.current) return; const travel = event.shiftKey ? 600 : 160; const next = drag.current.value + (drag.current.y - event.clientY) / travel * span; commit(detent !== undefined && Math.abs(next - detent) < span * 6 / travel ? detent : next); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
-      onWheel={(event) => { if (disabled) return; event.preventDefault(); commit(value + (event.deltaY < 0 ? 1 : -1) * unitStep * (event.shiftKey ? 1 : 2)); }}
+      onWheel={(event) => { if (disabled) return; event.preventDefault(); commit(caught(value, value + (event.deltaY < 0 ? 1 : -1) * unitStep * (event.shiftKey ? 1 : 2))); }}
       onDoubleClick={() => { if (reset !== undefined && !disabled) commit(reset); }}
       onKeyDown={(event) => {
         const keys: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 };
@@ -45,7 +48,7 @@ export function Knob({ label, value, min = 0, max = 100, step, unit, colour, sma
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <path className="rp-knob__bg" d={arc(A0, A1)}/>
         {fraction > 0.001 && <path className="rp-knob__fg" d={arc(A0, angle)}/>}
-        <circle className="rp-knob__cap" cx={CX} cy={CY} r={30}/>
+        <circle className="rp-knob__cap" cx={CX} cy={CY} r={28}/>
         <line className="rp-knob__pointer" x1={qx} y1={qy} x2={px} y2={py}/>
       </svg>
     </div>
@@ -202,8 +205,11 @@ export const Sep = () => <span className="rp-sep" aria-hidden="true"/>;
 /** Light block colours need dark ink on tiles. */
 export function inkFor(hex: string) {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!match) return "light";
-  const n = parseInt(match[1], 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.66 ? "dark" : "light";
+  // WCAG: white text only where it reaches 4.5:1 on the flat colour, dark text otherwise.
+  const n = parseInt(match[1], 16);
+  const channel = (value: number) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const luminance = 0.2126 * channel(n >> 16) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+  return 1.05 / (luminance + 0.05) >= 4.5 ? "light" : "dark";
 }
 
 /** One device parameter as a NAMplify part: number → horizontal slider, boolean → rail, choices → well list. */

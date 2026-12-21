@@ -139,7 +139,7 @@ describe("deviceApi browser adapter", () => {
     await deviceApi.setDeviceTuner(true);
     await expect(deviceApi.tunerValues()).resolves.toEqual({ Note: "A" });
     await deviceApi.loadBlockPreset("Amp", "Lead");
-    await deviceApi.createBlockPreset("Amp", 7, "Lead", true);
+    await deviceApi.createBlockPreset("Amp", "Lead", 0, true);
     await deviceApi.renameBlockPreset("Amp", "Lead", "Solo");
     await deviceApi.deleteBlockPreset("Amp", "Solo");
     await expect(deviceApi.canSaveNewRig()).resolves.toBe(true);

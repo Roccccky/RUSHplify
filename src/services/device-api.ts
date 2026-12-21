@@ -169,6 +169,8 @@ function objectFor(value: unknown, action: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+export interface CloudRigDetails { name: string; genre: string; artist?: string; track?: string; description?: string; pickupType?: string }
+
 function reflectedReturn(response: ApiResponse): unknown {
   const body = response.body as { methodReturnValue?: unknown } | undefined;
   const result = body?.methodReturnValue ?? response.body;
@@ -323,6 +325,13 @@ export const deviceApi = {
     }));
   },
 
+  /** Second press on the scene that plays: a two-state scene flips between state 1 and 2 (LastSceneState).
+   *  The pedal takes `SceneActive<n> = false` on the active scene as that press; another scene starts at state 1. */
+  async toggleSceneState(scene: number): Promise<ApiResponse | null> {
+    if (!this.isNative() || scene < 0 || scene > 5) return null;
+    return queueSceneWrite(() => this.setProperties("/Evil/Engine/FootSwitch", { [`SceneActive${scene + 1}`]: false }));
+  },
+
   async executeLiveAction(button: LiveButton, gesture: LiveGesture = "release"): Promise<ApiResponse> {
     if (!native()) return { status: 200, body: { action: button.action, target: button.target, gesture, simulated: true } };
     if (button.action === "drums") {
@@ -409,7 +418,7 @@ export const deviceApi = {
   },
 
   /** Parameters an expression pedal lane can control on a target. */
-  async pedalParams(pedal: 1 | 2, lane: number, module: string): Promise<string[]> {
+  async pedalParams(pedal: number, lane: number, module: string): Promise<string[]> {
     if (!native()) return [];
     const result = reflectedReturn(await this.callMethod(`/Evil/Engine/Pedal${pedal}`, "paramList", [lane - 1, module]));
     return Array.isArray(result) ? result.map(String) : [];
@@ -424,12 +433,15 @@ export const deviceApi = {
     await this.callMethod("/Evil/API/Blocks", "loadBlockPreset", [blockName, presetName, 0]);
   },
 
-  async createBlockPreset(blockName: string, moduleTypeId: number, presetName: string, overwrite = false): Promise<void> {
-    await this.callMethod("/Evil/API/Blocks", "createPreset", [blockName, moduleTypeId, presetName, overwrite]);
+  /** As the pedal's own web app: block name, lane (0, or 1 for the second model of a doubled block), name,
+   *  overwrite. The second argument is no module type. */
+  async createBlockPreset(blockName: string, presetName: string, lane: 0 | 1 = 0, overwrite = true): Promise<void> {
+    await this.callMethod("/Evil/API/Blocks", "createPreset", [blockName, lane, presetName, overwrite]);
   },
 
   async renameBlockPreset(blockName: string, oldName: string, newName: string): Promise<void> {
-    await this.callMethod("/Evil/API/Blocks", "renamePreset", [blockName, oldName, newName]);
+    // The pedal renames presets under the base block name ("Amp 2" → "Amp").
+    await this.callMethod("/Evil/API/Blocks", "renamePreset", [blockName.replace(/ 2$/, ""), oldName, newName]);
   },
 
   async deleteBlockPreset(blockName: string, presetName: string): Promise<void> {
@@ -480,6 +492,79 @@ export const deviceApi = {
       await this.callMethod("/Evil/Cloud/Master", method, [String(remoteId), downloadName.trim()]),
       tone.remoteKind === "clone" ? "HeadRush Cloud clone download" : "HeadRush Cloud rig download",
     );
+  },
+
+  /** HeadRush Cloud genres for guitar rigs (`genres`, API v3), as the pedal's own upload form lists them. */
+  async cloudGenres(): Promise<string[]> {
+    if (!this.isNative()) return ["Blues", "Classic Rock", "Hard Rock", "Metal", "Pop", "Rock"];
+    const result = assertMethodResponse(await this.callMethod("/Evil/Cloud/Master", "requestGet", ["genres", "v3", [], []]), "HeadRush Cloud genres");
+    const genres = (result as { genres?: Record<string, Array<{ name?: unknown }>> } | null)?.genres ?? {};
+    return [...new Set([...(genres.guitar ?? []), ...(genres.hybrid ?? [])].map((genre) => String(genre?.name ?? "")).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  },
+
+  /** Starts the pedal's HeadRush Cloud sign-in and waits briefly for its login link (`urlForLogin`). Signing in
+   *  happens in any browser at that link, as in the pedal's own web app; the pedal is signed in afterwards. */
+  async startCloudSignIn(): Promise<string> {
+    if (!this.isNative()) return "";
+    const cloud = "/Evil/Cloud/Master";
+    assertMethodResponse(await this.callMethod(cloud, "requestUserCodeForLogin", []), "HeadRush Cloud sign-in");
+    for (const delay of [0, 300, 600, 1000, 1500, 2500]) {
+      if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+      const url = String((await this.properties(cloud).catch(() => ({} as Record<string, unknown>))).urlForLogin ?? "");
+      if (/^https:\/\//.test(url)) return url;
+    }
+    return "";
+  },
+
+  /** Items the signed-in HeadRush Cloud artist uploaded (newest first), as the pedal's "My content" lists them. */
+  async listMyCloudUploads(): Promise<unknown> {
+    if (!this.isNative()) return { item_collection: [] };
+    const cloud = "/Evil/Cloud/Master";
+    const me = assertMethodResponse(await this.callMethod(cloud, "requestGet", ["artists/me", "v2", [], []]), "HeadRush Cloud profile") as { artist?: { id?: unknown } } | null;
+    const artist = String(me?.artist?.id ?? "");
+    if (!artist) return { item_collection: [] };
+    const master = await this.properties(cloud).catch(() => ({} as Record<string, unknown>));
+    const names = ["page_size", "order_by", "include_incompatible_versions", "created_by"];
+    const values = ["100", "create_time desc,id asc", "true", artist];
+    for (const type of Array.isArray(master.include_release_types) ? master.include_release_types.map(String) : ["RELEASE_TYPE_PUBLIC"]) { names.push("include_release_types"); values.push(type); }
+    for (const capability of Array.isArray(master.unsupported_capabilities) ? master.unsupported_capabilities.map(String) : []) { names.push("unsupported_capabilities"); values.push(capability); }
+    return assertMethodResponse(await this.callMethod(cloud, "requestGet", ["items", "v2", names, values]), "HeadRush Cloud uploads");
+  },
+
+  /** Removes one of the artist's own uploads from HeadRush Cloud (item id = rig or clone id). */
+  async deleteCloudItem(itemId: string): Promise<void> {
+    if (!this.isNative()) return;
+    assertMethodResponse(await this.callMethod("/Evil/Cloud/Master", "deleteItem", [itemId]), "HeadRush Cloud delete");
+  },
+
+  /** Uploads a stored rig (with its NAM captures and IRs) to the signed-in HeadRush Cloud account, with the same
+   *  metadata as the pedal's own form. Rig type comes from the pedal (guitar, hybrid, vocal). */
+  async uploadRigToCloud(rigId: string, details: CloudRigDetails): Promise<void> {
+    if (!this.isNative()) return;
+    const cloud = "/Evil/Cloud/Master";
+    const rigType = String(assertMethodResponse(await this.callMethod(cloud, "getRigType", [rigId]), "HeadRush Cloud rig type") || "RIG_TYPE_GUITAR");
+    const master = await this.properties(cloud).catch(() => ({} as Record<string, unknown>));
+    const metadata = { rig_metadata: {
+      display_name: details.name.trim(), genre: details.genre, artist: details.artist?.trim() ?? "", track: details.track?.trim() ?? "",
+      description: details.description?.trim() ?? "", pickup_type: details.pickupType?.trim() ?? "", pickup_pos: "PICKUP_POSITION_ANY",
+      rig_type: rigType, ir_info: "", mic_type: "", clone_info: "", release_type: typeof master.release_type === "string" ? master.release_type : "",
+    } };
+    const result = assertMethodResponse(await this.callMethod(cloud, "uploadRig", [JSON.stringify(metadata), rigId]), "HeadRush Cloud upload");
+    if (result === false) throw new Error("HeadRush Cloud refused the upload. Check the details and try again.");
+  },
+
+  /** The pedal uploads in the background (`rigUploading`). Waits until it is done, then confirms the rig is listed
+   *  under the account; throws when it never finishes or never shows up. */
+  async confirmCloudUpload(name: string, timeoutMs = 180000, stepMs = 2000): Promise<void> {
+    if (!this.isNative()) return;
+    const cloud = "/Evil/Cloud/Master";
+    const until = Date.now() + timeoutMs;
+    while ((await this.properties(cloud).catch(() => ({} as Record<string, unknown>))).rigUploading === true) {
+      if (Date.now() > until) throw new Error("The pedal is still uploading. Check its Wi-Fi and HeadRush Cloud, then try again.");
+      await new Promise<void>((resolve) => setTimeout(resolve, stepMs));
+    }
+    const listed = await this.listMyCloudUploads() as { item_collection?: Array<{ rig_metadata?: { display_name?: unknown } }> };
+    if (!(listed.item_collection ?? []).some((item) => String(item.rig_metadata?.display_name ?? "") === name.trim())) throw new Error("The upload finished, but the rig is not in your HeadRush Cloud uploads.");
   },
 
   /** Downloads a TONE3000 model into the pedal's preview folder (`Tone 3000/.demo`) without switching the rig,

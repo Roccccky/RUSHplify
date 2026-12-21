@@ -1,0 +1,639 @@
+/* RIG room and app header, built from the reference mockup (1440 x 900, monospace, Tailwind defaults:
+   line-height 1.5, no letter-spacing unless a label asks for it).
+   One layer over the room files (rp-chain.css, rp-controls.css, rush-shell.css). Rules carry a `#root`
+   prefix so they win over older class chains and over room CSS that loads lazily. Sizes and colours follow
+   the mockup 1:1; kept from the app: block pictures (BlockArt), block colours, the TONE3000 logo, and the
+   label grey one step lighter for 4.5:1 contrast. */
+
+/* ================= preflight: no legacy touch sizes in the header and the RIG room ================= */
+#root :is(.rp-top, .rp-rig) :is(.icon-button, .ui-input, .ui-select, .ui-button) { min-width: 0; min-height: 0; }
+
+/* ================= surfaces ================= */
+#root :is(.rp-zone, .rp-rig > .rp-side) { background: var(--rp-shell-bot); box-shadow: var(--rp-depth); border-radius: var(--rp-zone-radius); }
+#root .rp-card { border: 0; }
+
+/* ================= header (46 px) ================= */
+#root .app.rp-app { grid-template-rows: 46px auto minmax(0, 1fr); }
+#root .rp-top { position: relative; z-index: 20; height: 46px; min-height: 46px; padding: 0 16px; gap: 10px; background: var(--rp-shell-bot); box-shadow: var(--rp-depth); }
+#root .rp-top__brand { margin-right: 14px; }
+#root .rp-top__brand .rp-brand__word { color: var(--rp-brand-ink); font: 700 13px/1.5 var(--rp-font); letter-spacing: .22em; }
+#root .rp-rooms { align-self: stretch; gap: 4px; }
+#root .rp-rooms button { height: 46px; padding: 0 12px; border-radius: 0; background: none; color: var(--rp-label); font: 500 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-rooms button:hover { background: none; color: var(--rp-ink); }
+#root .rp-rooms button.on { color: var(--rp-ink-2); font-weight: 600; }
+#root .rp-rooms button.on::after { left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 0; background: var(--rp-hl); }
+
+/* rig and scene displays: wells with ◀ value ▶ */
+#root .rp-top__displays { flex: none; gap: 10px; margin-left: auto; }
+#root .rp-top__rig { flex: 0 1 auto; min-width: 0; max-width: 340px; }
+#root .rp-top .rp-display { position: relative; height: 28px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); overflow: visible; }
+/* the rig list under the display (click on the name): a menu like the block menus, the current rig marked red */
+#root .rp-top .rp-dial--list { top: calc(100% + 4px); left: 0; right: auto; width: max(100%, 260px); max-height: min(70vh, 520px); padding: 4px; gap: 2px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-m3); box-shadow: 0 10px 28px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .03); }
+#root .rp-top .rp-dial--list .rp-dial__row { gap: 8px; min-height: 26px; padding: 0 8px; border-radius: var(--rp-radius-ui); color: var(--rp-text-2); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-top .rp-dial--list .rp-dial__row:is(:hover, :focus-visible) { background: var(--rp-raised-hover); color: var(--rp-ink); }
+#root .rp-top .rp-dial--list .rp-dial__row.on { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); color: var(--rp-ink); font-weight: 600; }
+#root .rp-top .rp-dial--list .rp-dial__row b { min-width: 24px; color: var(--rp-label); font: 600 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-top .rp-dial--list .rp-dial__row.on b { color: var(--rp-label); }
+#root .rp-top .rp-dial--list .rp-dial__row i { width: 8px; height: 8px; border-radius: 1px; }
+#root .rp-top .rp-display__arrow::before { content: none; }
+#root .rp-top .rp-display__arrow { width: 24px; color: var(--rp-label); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-top .rp-display__arrow:hover:not(:disabled) { color: var(--rp-ink); }
+#root .rp-top .rp-display__value { gap: 8px; padding: 0 12px; color: var(--rp-ink-2); font: 600 11.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .025em; }
+#root .rp-top .rp-top__rig .rp-display__value { min-width: 164px; }
+#root .rp-top .rp-display__value b { color: var(--rp-label); font-weight: 600; }
+#root .rp-top .rp-display__dot { width: 8px; height: 8px; border-radius: 1px; }
+
+/* NEW / SAVE next to the displays, LED and icons on the right */
+#root .rp-top__actions { display: contents; }
+#root .rp-top__actions > .rp-sep { display: none; }
+#root .rp-top .rp-btn { height: 28px; padding: 0 12px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-ink); font: 600 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-top .rp-btn:hover:not(:disabled) { background: var(--rp-raised-hover); }
+#root .rp-top .rp-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--rp-inset); }
+#root .rp-top .rp-btn > svg { display: none; }
+#root .rp-top .rp-btn:is(.rp-btn--pri, :has(.lucide-save)) { padding: 0 14px; background: var(--rp-hl); box-shadow: var(--rp-hl-glow); color: #fff; }
+#root .rp-top .rp-btn:is(.rp-btn--pri, :has(.lucide-save)):hover:not(:disabled) { background: var(--rp-hl-hover); }
+#root .rp-top .rp-led { gap: 6px; margin-left: auto; padding: 0 4px 0 0; background: none; color: var(--rp-text-2); font: 500 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-top .rp-led:hover { background: none; color: var(--rp-ink); }
+#root .rp-top .rp-icon { width: 26px; height: 26px; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-3); }
+#root .rp-top .rp-icon:hover, #root .rp-top .rp-icon.on { background: var(--rp-raised-hover); color: var(--rp-ink); }
+#root .rp-top .rp-icon svg { width: 13px; height: 13px; stroke-width: 2; }
+#root .rp-top .rp-led .connection-orb { display: inline-flex; flex: none; width: 6px; min-width: 0; height: 6px; padding: 0; }
+#root .rp-top .rp-led .connection-orb > span { width: 6px; height: 6px; border-radius: 50%; }
+
+/* ================= frame: 206 | centre | 264, footer row in the centre ================= */
+#root .rp-rig {
+  grid-template-columns: 206px minmax(0, 1fr) 264px;
+  grid-template-rows: auto minmax(0, 1fr) 92px;
+  gap: var(--rp-zone-gap);
+  padding: var(--rp-zone-gap);
+  background: var(--rp-m1);
+}
+#root .rp-rig > .rp-rig__centre { display: contents; }
+#root .rp-rig > .rp-side { grid-column: 1; grid-row: 1 / 4; }
+#root .rp-rig .rp-zone--chain { grid-column: 2; grid-row: 1; }
+#root .rp-rig .rp-rig__stage { grid-column: 2; grid-row: 2; }
+#root .rp-rig .rp-assign { grid-column: 2; grid-row: 3; }
+#root .rp-rig > .rp-ingr { grid-column: 3; grid-row: 1 / 4; }
+
+/* ================= left: rig list ================= */
+#root .rp-rig > .rp-side { padding: 10px; overflow: hidden; }
+#root .rp-rig > .rp-side .rp-side__body { flex: 1 1 auto; gap: 8px; min-height: 0; padding: 0; }
+#root .rp-side__head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+#root .rp-side__select { position: relative; display: inline-flex; align-items: center; gap: 4px; min-width: 0; width: auto; height: auto; padding: 0; background: none; box-shadow: none; }
+#root .rp-side__select > span { overflow: hidden; color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+#root .rp-side__select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#root .rp-side__select:has(select:focus-visible) { outline: 1px solid var(--rp-hl); outline-offset: 2px; }
+#root .rp-side__select:hover > span { color: var(--rp-ink); }
+#root .rp-side__count { color: var(--rp-label-dim); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-side__select svg { position: static; flex: none; width: 9px; height: 9px; color: var(--rp-label-dim); pointer-events: none; }
+#root .rp-search { position: relative; display: flex; align-items: center; gap: 0; height: 26px; padding: 0; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-label-dim); }
+#root .rp-search svg { position: absolute; left: 10px; flex: none; width: 11px; height: 11px; pointer-events: none; }
+#root .rp-search .ui-input { width: 100%; height: 26px; padding: 0 8px 0 28px; border: 0; background: none; box-shadow: none; color: var(--rp-ink); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: normal; }
+#root .rp-search .ui-input::placeholder { color: var(--rp-faint); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-rig-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+#root .rp-rig-list button { gap: 8px; padding: 6px 10px; border-radius: var(--rp-well-radius); color: var(--rp-label-3); font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: normal; }
+#root .rp-rig-list button:hover { background: color-mix(in srgb, var(--rp-raised) 60%, transparent); color: var(--rp-ink); }
+#root .rp-rig-list button.on { background: var(--rp-raised); box-shadow: inset 2px 0 0 var(--rp-hl); color: var(--rp-ink); font-weight: 600; }
+#root .rp-rig-list button:not(.rp-rig-list__edit) { flex: 1 1 auto; min-width: 0; }
+#root .rp-rig-list i { width: 6px; height: 6px; border-radius: 1px; }
+#root .rp-rig-list button.rp-rig-list__edit { position: absolute; right: 4px; top: 50%; width: 20px; height: 20px; padding: 0; transform: translateY(-50%); background: none; box-shadow: none; color: var(--rp-label-dim); opacity: 0; }
+#root .rp-rig-list li { position: relative; }
+#root .rp-rig-list li:hover .rp-rig-list__edit, #root .rp-rig-list .rp-rig-list__edit:focus-visible { opacity: 1; }
+#root .rp-rig-list button.rp-rig-list__edit svg { width: 10px; height: 10px; }
+#root .rp-rig-list__naming { border-radius: var(--rp-well-radius); background: var(--rp-raised); }
+
+/* ================= chain ================= */
+#root .rp-zone--chain { gap: 8px; padding: 8px 12px; }
+#root .rp-chain-head { gap: 8px; padding: 0; box-shadow: none; }
+#root .rp-routing { gap: 2px; padding: 2px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-routing > button { display: flex; align-items: center; justify-content: center; width: 25px; height: 19px; padding: 0; border: 0; border-radius: var(--rp-radius-ui); background: none; color: var(--rp-label); }
+#root .rp-routing > button svg { display: block; width: 15px; height: 10px; }
+#root .rp-routing > button:hover { color: #fff; }
+
+#root .rp-routing > button.on { background: var(--rp-hl); color: #fff; }
+
+#root .rp-chain-head__name { color: var(--rp-ink-2); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .12em; }
+#root .rp-chain-head > .rp-sep { display: none; }
+#root .rp-chain-head .rp-rail { flex-direction: row-reverse; gap: 6px; margin-right: 4px; padding: 0; }
+#root .rp-chain-head .rp-rail .rp-rail__text, #root .rp-chain-head .rp-rail[data-on="true"] .rp-rail__text { color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .12em; text-shadow: none; }
+#root .rp-chain-head__history { display: flex; align-items: center; gap: 4px; }
+
+#root .rp-chain-head .rp-chip { height: 22px; padding: 0 9px; border-radius: var(--rp-well-radius); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-path { height: 22px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+
+/* the chain in a well: IN, 7 tiles, (space) / (space), 7 tiles, OUT */
+#root .rp-zone__chain { padding: 10px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-chain, #root .rp-zone--chain > .rp-zone__chain > .rp-chain {
+  --rp-io: 30px;
+  --rp-chain-gap: 8px;
+  --rp-tile-w: max(56px, round(down, calc((100cqw - 2 * var(--rp-io) - (var(--rp-chain-cols, 7) + 1) * var(--rp-chain-gap)) / var(--rp-chain-cols, 7)), 1px));
+  --rp-sq: 56px;
+  --rp-tile-h: var(--rp-sq);
+  row-gap: 12px;
+  padding: 0;
+}
+#root .rp-chain__cable path { stroke: var(--rp-m5); stroke-width: 2; }
+#root .rp-chain .rp-io { width: 30px; height: var(--rp-sq); gap: 4px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); }
+#root .rp-chain .rp-io:hover { color: var(--rp-ink); }
+#root .rp-chain .rp-io.on { box-shadow: var(--rp-ring), var(--rp-raised-shadow); color: var(--rp-ink); }
+#root .rp-chain .rp-io__name { color: inherit; font: 700 8.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-chain .rp-io svg.rp-io__chan { width: 10px; height: auto; opacity: .7; }
+
+/* block tile: a square in the colour of its picture, the picture in the middle, no name (title and card have it).
+   Bypassed = the colour nearly gone. Split rows keep the square. */
+#root .rp-chain .rp-ptile.rp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: var(--rp-sq);
+  height: var(--rp-sq);
+  padding: 4px 3px 3px;
+  border: 0;
+  border-radius: var(--rp-radius-ui);
+  background: var(--tile-colour);
+  box-shadow: var(--rp-raised-shadow);
+  color: var(--rp-tile-ink-dark);
+  text-align: center;
+  filter: none;
+  opacity: 1;
+  transition: background .12s ease, box-shadow .12s ease;
+}
+#root .rp-chain .rp-ptile.rp-tile:hover { background: color-mix(in srgb, var(--tile-colour) 86%, #fff); filter: none; }
+#root .rp-chain .rp-ptile.rp-tile .rp-ptile__mark { display: grid; flex: none; place-items: center; width: 38px; height: 38px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .45)); }
+#root .rp-chain .rp-ptile.rp-tile .rp-ptile__mark :is(svg.rp-art, img) { display: block; width: 38px; height: 38px; opacity: 1; }
+#root .rp-chain .rp-ptile.rp-tile .rp-ptile__num { position: absolute; top: 2px; left: 4px; color: var(--rp-tile-ink-dark); font: 600 7.5px/1.2 var(--rp-font); /* tiny-label */ letter-spacing: normal; opacity: .7; }
+#root .rp-chain .rp-ptile.rp-tile[data-fg="light"] .rp-ptile__num { color: #fff; }
+
+#root .rp-chain .rp-ptile.rp-tile[data-enabled="false"] { opacity: 1; background: color-mix(in srgb, var(--tile-colour) 8%, var(--rp-raised)); }
+#root .rp-chain .rp-ptile.rp-tile[data-enabled="false"] .rp-ptile__mark { filter: saturate(.25) brightness(.7); opacity: .55; background: none; }
+#root .rp-chain .rp-ptile.rp-tile[data-enabled="false"] .rp-ptile__num { color: var(--rp-label); }
+
+#root .rp-chain .rp-ptile.rp-tile[data-selected="true"] { box-shadow: var(--rp-ring), var(--rp-raised-shadow); }
+#root .rp-chain .rp-ptile__scene { top: 2px; right: 2px; padding: 1px 3px; border-radius: var(--rp-radius-ui); font: 700 7.5px/1.2 var(--rp-font); /* tiny-label */ }
+#root .rp-chain .rp-ptile__exp { bottom: auto; top: 2px; right: 2px; left: auto; min-width: 11px; padding: 1px 2px; border-radius: var(--rp-radius-ui); font: 700 7.5px/1.2 var(--rp-font); /* tiny-label */ }
+
+/* empty slot: a sunk square with its number */
+#root .rp-chain .rp-ptile.rp-ptile--add { display: flex; align-items: center; justify-content: center; width: var(--rp-sq); height: var(--rp-sq); border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-m2); box-shadow: var(--rp-inset); color: var(--rp-label); transition: background .12s ease, color .12s ease; }
+#root .rp-chain .rp-ptile.rp-ptile--add .rp-ptile__mark { display: none; }
+#root .rp-chain .rp-ptile.rp-ptile--add .rp-ptile__name { align-self: center; min-height: 0; padding: 0; color: var(--rp-label); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-chain .rp-ptile.rp-ptile--add:hover { background: var(--rp-m3); }
+#root .rp-chain .rp-ptile.rp-ptile--add:hover .rp-ptile__name { color: var(--rp-ink); }
+#root .rp-chain .rp-ptile.rp-ptile--add[data-selected="true"] { box-shadow: var(--rp-inset), var(--rp-ring); }
+#root .rp-chain .rp-slot--span .rp-ptile { height: var(--rp-sq); }
+#root .rp-chain .rp-slot.drop-target .rp-ptile.rp-tile { box-shadow: var(--rp-ring), var(--rp-raised-shadow); }
+
+/* ================= card: folder tabs above, folder body below ================= */
+#root .rp-zone.rp-zone--card { display: flex; flex-direction: column; gap: 0; min-height: 0; overflow: hidden; border-radius: var(--rp-zone-radius); background: none; box-shadow: var(--rp-depth); }
+
+/* folder tabs, shared by the card and the browser */
+#root :is(.rp-cardtabs, .rp-ingr > .rp-wellseg) { position: relative; z-index: 2; display: flex; flex: none; align-items: stretch; gap: 0; margin: 0; padding: 0; border-radius: 0; background: var(--rp-m1); box-shadow: none; border-bottom: 1px solid var(--rp-folder-edge); }
+#root :is(.rp-cardtabs, .rp-ingr > .rp-wellseg) > button {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: auto; min-height: 0;
+  margin: 0 0 0 -1px; padding: 9px 12px 8px;
+  border: 1px solid var(--rp-folder-line); border-bottom-color: var(--rp-folder-edge);
+  border-radius: var(--rp-radius-ui) var(--rp-radius-ui) 0 0;
+  background: var(--rp-folder-back);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  color: var(--rp-folder-ink);
+  font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+#root :is(.rp-cardtabs, .rp-ingr > .rp-wellseg) > button:first-child { margin-left: 0; }
+#root :is(.rp-cardtabs, .rp-ingr > .rp-wellseg) > button:hover:not(.on) { background: var(--rp-folder-back-hover); color: var(--rp-folder-ink-hover); }
+#root :is(.rp-cardtabs, .rp-ingr > .rp-wellseg) > button.on {
+  z-index: 5;
+  margin-bottom: -1px; padding-bottom: 9px;
+  border-color: var(--rp-folder-edge); border-bottom-color: var(--rp-shell-bot);
+  background: var(--rp-shell-bot);
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .08);
+  color: var(--rp-ink);
+  font-weight: 600;
+}
+#root :is(.rp-cardtabs, .rp-ingr > .rp-wellseg) > button::after { content: none; }
+
+/* folder body */
+#root .rp-zone--card > :is(.rp-pcard, .rp-pcards, .rp-insp__empty),
+#root .rp-ingr > :not(.rp-wellseg) {
+  flex: 1 1 auto;
+  width: 100%; max-width: none;
+  height: auto; min-height: 0;
+  margin: 0;
+  border: 1px solid var(--rp-folder-edge); border-top: 0;
+  border-radius: 0 0 var(--rp-zone-radius) var(--rp-zone-radius);
+  background: var(--rp-shell-bot);
+  box-shadow: none;
+}
+#root .rp-zone--card > .rp-pcard { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
+#root .rp-zone--card > .rp-pcard__error { flex: none; margin: 0; padding: 4px 10px; background: var(--rp-shell-bot); }
+
+/* doubled block: LANE 1 / LANE 2 as a segment on top of the folder body, the lane's card inside */
+#root .rp-zone--card > .rp-pcards--tabs { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
+#root .rp-pcard__lanes { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-pcard__lanes > button { height: auto; min-height: 0; padding: 2px 8px; border: 0; border-radius: var(--rp-radius-ui); background: none; box-shadow: none; color: var(--rp-label); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .08em; cursor: pointer; }
+#root .rp-pcard__lanes > button:hover:not(.on) { color: var(--rp-ink); }
+#root .rp-pcard__lanes > button.on { background: var(--rp-hl); color: #fff; }
+#root .rp-pcards--tabs > .rp-tabs { display: inline-flex; flex: none; align-self: flex-start; gap: 2px; margin: 0; padding: 2px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-pcards--tabs > .rp-tabs > button { height: auto; min-height: 0; padding: 4px 10px; border: 0; border-radius: var(--rp-radius-ui); background: none; box-shadow: none; color: var(--rp-text-3); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .08em; cursor: pointer; }
+#root .rp-pcards--tabs > .rp-tabs > button:hover:not(.on) { color: var(--rp-ink); }
+#root .rp-pcards--tabs > .rp-tabs > button.on { background: var(--rp-hl); color: #fff; }
+#root .rp-pcards--tabs > .rp-tabs > button::after { content: none; }
+#root .rp-pcards--tabs > .rp-pcard { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; width: 100%; max-width: none; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; }
+
+/* card head: a well with on/off, picture, name in the block colour, slot badge, tools */
+#root .rp-pcard__top { flex: none; gap: 10px; min-height: 40px; margin: 0; padding: 6px 12px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-pcard__mark { display: grid; flex: none; place-items: center; width: 24px; height: 24px; }
+#root .rp-pcard__mark :is(svg, img) { display: block; width: 24px; height: 24px; }
+#root .rp-pcard__top .rp-pcard__title { flex: none; color: var(--card-colour, var(--rp-ink)); font: 700 12.5px/1.5 var(--rp-font); letter-spacing: .14em; }
+#root .rp-pcard__top > small { padding: 2px 8px; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-label-3); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: normal; }
+#root .rp-pcard__top { gap: 10px; }
+/* card tools as icons, the same buttons as undo/redo: save, rename, delete the preset | remove the block */
+#root :is(.rp-chain-head, .rp-pcard__top) .rp-glyph { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 22px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); font: 400 11px/1.5 var(--rp-font); /* tiny-label */ cursor: pointer; transition: background .12s ease, color .12s ease, transform .08s ease; }
+#root :is(.rp-chain-head, .rp-pcard__top) .rp-glyph:hover:not(:disabled) { background: var(--rp-raised-hover); color: var(--rp-ink); }
+#root :is(.rp-chain-head, .rp-pcard__top) .rp-glyph:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--rp-inset); }
+#root :is(.rp-chain-head, .rp-pcard__top) .rp-glyph:disabled { color: var(--rp-label-dim); opacity: 1; cursor: default; }
+#root .rp-pcard__top .rp-glyph svg { width: 13px; height: 13px; }
+#root .rp-pcard__top .rp-glyph--danger:hover:not(:disabled), #root .rp-pcard__top .rp-glyph[data-armed] { background: var(--rp-hl); color: #fff; }
+#root .rp-pcard__top .rp-glyph + .rp-glyph { margin-left: -6px; }
+#root .rp-pcard__toolsep { width: 1px; height: 14px; background: var(--rp-divider); }
+
+#root .rp-pcard__top .rp-pcard__toolsep { display: none; }
+
+/* rail toggles: 28 × 15 well, red when on (card head, chain TAIL, switches in the card) */
+#root .rp-rail .rp-rail__track { width: 28px; height: 15px; border-radius: 999px; background: var(--rp-well); box-shadow: var(--rp-inset); transition: background .15s ease; }
+#root .rp-rail[data-on="true"] .rp-rail__track { background: var(--rp-hl); }
+#root .rp-rail .rp-rail__dot { top: 2px; left: 2px; width: 11px; height: 11px; margin: 0; background: var(--rp-ink); transition: transform .15s ease; }
+#root .rp-rail[data-on="true"] .rp-rail__dot { transform: translateX(13px); background: var(--rp-ink); }
+
+/* card body */
+#root .rp-zone--card .rp-pcard__body { display: flex; flex-direction: column; flex: 1 1 auto; gap: 8px; min-height: 0; padding: 0; overflow-y: auto; scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
+#root .rp-zone--card .rp-pcard > .rp-pcard__body { padding: 0; -webkit-mask-image: none; mask-image: none; }
+#root .rp-pcard__now { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; margin: 0; padding: 8px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-pcard__now:has(> .rp-eqmini) { grid-template-columns: minmax(0, 1fr) 128px; }
+#root .rp-pcard__art:not(:has(img)) { display: none; }
+#root .rp-pcard__now:has(.rp-pcard__art img) { grid-template-columns: 52px minmax(0, 1fr); }
+#root .rp-pcard__now:has(.rp-pcard__art img):has(> .rp-eqmini) { grid-template-columns: 52px minmax(0, 1fr) 128px; }
+
+#root .rp-pcard__art { align-self: start; width: 52px; height: 52px; overflow: hidden; border-radius: var(--rp-well-radius); background: var(--rp-field); }
+#root .rp-pcard__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#root .rp-pcard__screencol { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; min-width: 0; }
+#root .rp-pcard__screen { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; height: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* display: label left, then ◀ value ▶ in a field */
+#root .rp-pcard__screen.rp-screen { display: flex; flex-direction: column; justify-content: space-between; gap: 3px; min-height: 0; padding: 8px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-pcard__screen .rp-screen__row { display: flex; align-items: stretch; gap: 0; height: 25px; min-height: 25px; border: 0; background: none; }
+#root .rp-pcard__screen .rp-screen__row + .rp-screen__row { border: 0; }
+#root .rp-pcard__screen .rp-screen__label { align-self: center; flex: none; width: 66px; padding-left: 4px; color: var(--rp-label-4); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-pcard__screen .rp-screen__row > :not(.rp-screen__label) { display: flex; align-items: center; height: 25px; border: 0; background: var(--rp-field); }
+#root .rp-pcard__screen .rp-screen__label + * { border-radius: var(--rp-radius-ui) 0 0 var(--rp-radius-ui); }
+#root .rp-pcard__screen .rp-screen__row > :last-child { border-radius: 0 2px 2px 0; }
+#root .rp-pcard__screen .rp-screen__row > button:not(.rp-screen__text):not(.rp-screen__action) { justify-content: center; width: 24px; }
+#root .rp-pcard__screen .rp-screen__arrow { display: none; }
+#root .rp-pcard__screen .rp-screen__row > button:not(.rp-screen__text):not(.rp-screen__action)::before { content: "◀"; color: var(--rp-label-4); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-pcard__screen .rp-screen__row > button:not(.rp-screen__text):not(.rp-screen__action):last-child::before { content: "▶"; }
+#root .rp-pcard__screen .rp-screen__row > button:not(:disabled):hover::before { color: var(--rp-ink); }
+#root .rp-pcard__screen .rp-screen__row > button:disabled { opacity: 1; }
+#root .rp-pcard__screen .rp-screen__row > button:disabled::before { opacity: .45; }
+#root .rp-pcard__screen .rp-screen__text { flex: 1 1 auto; justify-content: center; gap: 6px; min-width: 0; color: var(--rp-ink); font: 600 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-pcard__screen .rp-screen__text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .rp-pcard__screen .rp-screen__row:nth-child(2) .rp-screen__text > span { color: var(--card-colour, var(--rp-ink)); }
+#root .rp-pcard__screen .rp-screen__sub { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--rp-label-3); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ text-overflow: ellipsis; white-space: nowrap; }
+#root .rp-pcard__screen :is(.rp-screen__tag, .rp-screen__action) { padding: 0 8px; color: var(--rp-hl-ink); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .08em; font-style: normal; }
+#root .rp-pcard__screen .rp-screen__action { cursor: pointer; }
+#root .rp-pcard__naming { border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-pcard__naming > small { color: var(--rp-label-dim); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+
+/* side: DOUBLING segment and the EQ preview */
+#root .rp-pcard__now > .rp-eqmini { position: relative; display: block; align-self: stretch; width: 128px; min-height: 58px; max-height: 108px; padding: 0; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-field); box-shadow: none; overflow: hidden; cursor: pointer; }
+#root .rp-pcard__now > .rp-eqmini:hover { box-shadow: inset 0 0 0 1px var(--rp-divider); }
+#root .rp-eqmini__head { position: absolute; top: 3px; left: 6px; color: var(--rp-label); font: 600 8px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .12em; }
+#root .rp-eqmini .graphic-eq { position: absolute; inset: 14px 4px 4px; width: auto; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+#root .rp-eqmini .graphic-eq svg { display: block; width: 100% !important; height: 100% !important; }
+#root .rp-eqmini .eq-axis { display: none; }
+#root .rp-eqmini :is(.eq-plot-bg, .eq-grid-minor, .eq-grid-major, .eq-filter-shade, .eq-curve-glow, .eq-band-handle, .eq-cutoff, .eq-cutoff-handle) { display: none; }
+#root .rp-eqmini .eq-zero-line { stroke: var(--rp-eq-zero); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+#root .rp-eqmini .eq-curve { fill: none; stroke: var(--card-colour, var(--rp-ink)); stroke-width: 1.8; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: none; }
+#root .rp-eqmini .eq-curve-fill { fill: var(--card-colour, var(--rp-ink)); fill-opacity: .1; }
+#root .rp-eqmini .graphic-eq, #root .rp-eqmini .graphic-eq svg { background: none; box-shadow: none; border: 0; }
+#root .rp-eqmini .eq-curve { stroke-dasharray: none; }
+#root .rp-eqmini .graphic-eq--disabled :is(.eq-curve, .eq-curve-fill) { opacity: .45; }
+
+/* knob area: one well, groups side by side with hairlines */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; justify-content: stretch; gap: 0; min-height: 0; padding: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups > .rp-pgroup { display: flex; flex: var(--units, 1) 1 0; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; padding: 0 6px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups > .rp-pgroup + .rp-pgroup { border-left: 1px solid var(--rp-divider); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup__head { justify-content: center; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup__label { color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; }
+/* a section's controls on one grid: one row where the width allows, never more than the section needs; a list
+   (select) and a lever take two columns, so a section of 7 sits in one row instead of three */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-knobs { display: grid; flex: 1 1 auto; grid-template-columns: repeat(auto-fit, minmax(calc(var(--knob, 50px) - 4px), 1fr)); grid-auto-flow: row dense; align-content: center; align-items: start; justify-items: center; gap: 10px 2px; width: 100%; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-knobs > :is(.rp-kwide, .rp-kseg) { grid-column: span 2; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-knobs > .rp-kwide { width: 100%; min-width: 0; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-params { flex: 1 1 auto; align-content: center; gap: 8px 12px; width: 100%; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-params:only-of-type, #root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-params { grid-template-columns: minmax(0, 1fr); }
+
+/* knob: 50 px dial, name and value below */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-knob, #root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-knob--small { gap: 2px; width: auto; min-width: calc(var(--knob, 50px) - 4px); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-knob .rp-knob__dial, #root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-knob--small .rp-knob__dial { width: var(--knob, 50px); height: var(--knob, 50px); }
+#root .rp-knob__bg { stroke: var(--rp-well); stroke-width: 6; }
+#root .rp-knob__fg { stroke-width: 6; }
+#root .rp-knob__cap { fill: var(--rp-raised); }
+#root .rp-knob__pointer { stroke: var(--rp-ink); stroke-width: 3.6; }
+#root .rp-knob .rp-knob__caption { display: flex; flex-direction: column; align-items: center; gap: 2px; height: auto; text-transform: none; letter-spacing: 0; }
+#root .rp-knob .rp-knob__caption > span { opacity: 1; }
+#root .rp-knob .rp-knob__name { display: -webkit-box; max-width: 72px; overflow: hidden; color: var(--rp-label-5); font: 500 9.5px/1.15 var(--rp-font); /* tiny-label */ text-align: center; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#root .rp-knob .rp-knob__value { margin-top: 2px; color: var(--rp-ink-2); font: 600 9.5px/1 var(--rp-font); /* tiny-label */ }
+#root .rp-knob:hover .rp-knob__name, #root .rp-knob:focus-within .rp-knob__name { opacity: 1; }
+
+/* switches and selects inside a group: "Bright  [toggle]", "Channel  [select]" */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-param-bool { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-param-bool > span { color: var(--rp-text-2); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; text-transform: none; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-params .rp-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-params .rp-choice__name { color: var(--rp-text-2); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; text-transform: none; }
+
+/* fields: a sunk well with the value (selects in cards, the footer and the browser) */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-choice__well, #root .rp-zone--card .rp-hw__pick, #root .rp-zone--card .rp-hw__num {
+  height: 24px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-ink);
+}
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) :is(.rp-choice__well, .rp-hw__pick) select { height: 24px; padding: 0 20px 0 8px; color: var(--rp-ink); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-hw__num { padding: 0 6px; font: 400 10px/1.5 var(--rp-font); /* tiny-label */ text-align: center; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-choice__well::after { background: var(--rp-label); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-choice__name { color: var(--rp-label-dim); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; text-transform: uppercase; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-wellseg { gap: 2px; padding: 2px; border-radius: var(--rp-radius-ui); background: var(--rp-field); box-shadow: none; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-wellseg > button { min-height: 0; height: auto; padding: 3px 8px; border-radius: var(--rp-radius-ui); color: var(--rp-text-3); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-wellseg > button.on { background: var(--rp-hl); color: #fff; font-weight: 600; }
+#root .rp-zone--card .rp-ibtn--sm:not(.rp-pcard__top *) { width: 22px; height: 22px; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-text-2); }
+#root .rp-zone--card .rp-ibtn--sm:not(.rp-pcard__top *) svg { width: 11px; height: 11px; }
+
+/* idle card */
+#root .rp-zone--card > .rp-insp__empty { display: grid; place-items: center; color: var(--rp-empty-ink); }
+
+/* ================= footswitch card ================= */
+#root .rp-zone--card .rp-fscard { display: flex; flex-direction: column; align-items: stretch; flex: 1 1 auto; gap: 8px; min-height: 0; }
+#root .rp-zone--card .rp-fshead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: auto; padding: 8px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-fsname { display: flex; flex-direction: row; flex: 0 1 auto; align-items: center; gap: 8px; width: auto; max-width: none; }
+#root .rp-zone--card .rp-fsname .rp-choice__name { width: auto; }
+#root .rp-zone--card .rp-fsname__text { display: flex; align-items: center; width: 110px; height: 24px; padding: 0 8px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-ink); font: 600 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-zone--card .rp-fsname .rp-namefield { width: 140px; flex: none; }
+#root .rp-zone--card .rp-swatches { gap: 4px; }
+#root .rp-zone--card .rp-swatches button { flex: none; width: 13px; height: 13px; min-width: 0; border: 0; border-radius: var(--rp-radius-ui); box-shadow: none; }
+#root .rp-zone--card .rp-swatches button svg { display: none; }
+#root .rp-zone--card .rp-swatches button.on { outline: 0; box-shadow: 0 0 0 1px #fff; }
+#root .rp-zone--card .rp-fstarget { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-fstarget > .rp-choice { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: auto; min-width: 0; max-width: none; padding: 12px; border-radius: var(--rp-well-radius); background: var(--rp-field); }
+#root .rp-zone--card .rp-fstarget .rp-choice__name { color: var(--rp-text-3); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .12em; }
+#root .rp-zone--card .rp-fstarget .rp-choice__well { width: 100%; max-width: none; }
+
+/* scene switch: states, the blocks as tiles (7 per row), footer */
+#root .rp-zone--card .rp-scene { display: flex; flex-direction: column; flex: 1 1 auto; gap: 8px; }
+#root .rp-zone--card .rp-scene__states { display: flex; align-items: center; gap: 4px; padding: 0; }
+#root .rp-zone--card .rp-scene__states .rp-choice__name { margin-right: 4px; }
+#root .rp-zone--card .rp-scene__state { width: 22px; height: 20px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-field); color: var(--rp-text-3); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-scene__state.on { background: var(--rp-hl); color: #fff; }
+#root .rp-zone--card .rp-scene__bar { display: flex; align-items: center; gap: 12px; }
+#root .rp-zone--card .rp-scene__bar .rp-scene__midi { margin: 0 0 0 auto; }
+#root .rp-zone--card .rp-scene__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 1fr; align-content: start; gap: 5px; flex: 0 0 auto; margin: 0; padding: 6px; list-style: none; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+/* scene chain: the chain's squares with their controls; on = the full picture colour, off = nearly gone, free = empty */
+#root .rp-zone--card .rp-scene__tile { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 0; padding: 4px; border: 0; border-radius: var(--rp-radius-ui); background: color-mix(in srgb, var(--tile-colour) 8%, var(--rp-raised)); box-shadow: var(--rp-raised-shadow); overflow: hidden; transition: background .12s ease; }
+#root .rp-zone--card .rp-scene__tile[data-on="true"] { background: var(--tile-colour); }
+#root .rp-zone--card .rp-scene__tile--free { min-height: 0; background: var(--rp-m2); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-scene__num { position: absolute; top: 3px; left: 5px; color: var(--rp-label); font: 600 7.5px/1.2 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-scene__tile[data-on="true"] .rp-scene__num { color: var(--rp-tile-ink-dark); opacity: .7; }
+#root .rp-zone--card .rp-scene__tile[data-on="true"][data-fg="light"] .rp-scene__num { color: #fff; }
+#root .rp-zone--card .rp-scene__tile--free .rp-scene__num { inset: 0; display: grid; place-items: center; font-size: 9.5px; /* tiny-label */ }
+#root .rp-zone--card .rp-scene__head, #root .rp-zone--card .rp-scene__tile[data-fg="dark"]:not([data-mode="0"]) .rp-scene__head, #root .rp-zone--card .rp-scene__tile[data-mode="0"] .rp-scene__head { display: grid; justify-items: center; min-height: 0; padding: 2px 0 0; background: none; color: var(--rp-label); font: 600 8px/1.2 var(--rp-font); /* tiny-label */ text-align: center; }
+#root .rp-zone--card .rp-scene__head svg.rp-art { display: block; width: 22px; height: 22px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .45)); }
+#root .rp-zone--card .rp-scene__tile:not([data-on="true"]) .rp-scene__head svg.rp-art { filter: saturate(.25) brightness(.7); opacity: .55; }
+#root .rp-zone--card .rp-scene__name { display: none; }
+#root .rp-zone--card .rp-scene__tile .rp-wellseg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; background: var(--rp-well); }
+#root .rp-zone--card .rp-scene__tile .rp-wellseg > button { padding: 2px 0; font: 500 7.5px/1.2 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-scene__tile .rp-wellseg > button.on { background: var(--rp-seg-on); }
+#root .rp-zone--card .rp-scene__tile .rp-wellseg > button:nth-child(2).on { background: var(--rp-hl); }
+#root .rp-zone--card .rp-scene__preset { width: 100%; margin: 0; height: 18px; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: none; }
+#root .rp-zone--card .rp-scene__preset select { height: 18px; padding: 0 14px 0 4px; color: var(--rp-text-2); font: 400 8px/1.5 var(--rp-font); /* tiny-label */ }
+
+/* footer of the switch card: scene MIDI, tempo, MIDI prog / send on one line */
+#root .rp-zone--card .rp-cardfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: auto; padding: 6px 12px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-cardfoot > * { margin: 0; }
+#root .rp-zone--card .rp-cardfoot .rp-hw { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px; margin: 0 0 0 auto; padding: 0; border: 0; }
+#root .rp-zone--card .rp-cardfoot :is(.rp-hw__cell, .rp-choice--row) { display: flex; flex-direction: row; align-items: center; gap: 6px; width: auto; max-width: none; }
+#root .rp-zone--card .rp-cardfoot :is(.rp-hw__cell > span:first-child, .rp-choice__name) { height: auto; color: var(--rp-text-3); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-zone--card .rp-cardfoot :is(.rp-hw__pick, .rp-choice__well, .rp-hw__num) { height: 22px; }
+#root .rp-zone--card .rp-cardfoot :is(.rp-hw__pick, .rp-choice__well) select { height: 22px; font-size: 9.5px; /* tiny-label */ }
+#root .rp-zone--card .rp-cardfoot .rp-hw__pick { min-width: 64px; }
+#root .rp-zone--card .rp-scene__midi .rp-choice__well { width: 140px; }
+#root .rp-zone--card .rp-cardfoot .rp-hw__tempo { gap: 6px; }
+#root .rp-zone--card .rp-cardfoot .rp-hw__bpm { min-width: 0; color: var(--rp-ink); font: 700 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-cardfoot .rp-hw__tempo small { color: var(--rp-text-3); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-zone--card .rp-cardfoot > :is(.rp-midiout, .rp-midi, .rp-midi-editor) { flex-basis: 100%; }
+
+/* MIDI out messages */
+#root .rp-zone--card .rp-midi { width: 100%; max-width: none; margin: 0; padding: 8px; gap: 6px; border-radius: var(--rp-well-radius); background: var(--rp-field); box-shadow: none; }
+#root .rp-zone--card .rp-midi__fields label > span { color: var(--rp-label-dim); font: 600 8.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-zone--card :is(.rp-midi__test, .rp-midi__btn) { height: 22px; padding: 0 12px; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-ink); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-midi__btn--apply { background: var(--rp-hl); box-shadow: none; color: #fff; font-weight: 600; }
+
+/* ================= expression pedal card ================= */
+#root .rp-zone--card .rp-exp { display: flex; flex-direction: column; align-items: stretch; flex: 1 1 auto; gap: 8px; }
+#root .rp-zone--card .rp-exp__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: auto; padding: 6px 12px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-exp__bank > small { color: var(--rp-text-3); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-zone--card .rp-exp__lanes { display: flex; flex-direction: column; flex: 1 1 auto; gap: 6px; width: auto; max-width: none; margin: 0; padding: 8px; list-style: none; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-exp__lane { gap: 8px; min-height: 0; padding: 6px 12px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-field); box-shadow: none; }
+#root .rp-zone--card .rp-exp__lane > i { width: 3px; height: 16px; }
+#root .rp-zone--card .rp-exp__range small { color: var(--rp-text-2); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-exp__engage { width: auto; max-width: none; padding: 6px 12px; gap: 24px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+
+/* sliders in cards: thin well track, fill in the card colour */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-fader__label, #root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-fader__value { color: var(--rp-text-3); font: 400 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; text-transform: none; }
+
+/* ================= right: browser ================= */
+#root .rp-rig > .rp-ingr { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; border-radius: var(--rp-zone-radius); background: none; box-shadow: var(--rp-depth); }
+#root .rp-ingr > .rp-wellseg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#root .rp-ingr > .rp-wellseg > button > svg { display: none; }
+#root .rp-ingr > .rp-wellseg > button img { display: block; width: auto; height: 9px; }
+#root .rp-ingr > :not(.rp-wellseg) { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
+#root .rp-ingr > .rp-blocks { overflow: hidden; }
+
+/* categories: plain words in one well, the chosen one red */
+#root .rp-blocks__cols { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; }
+#root .rp-blocks__cats { display: flex; flex: none; flex-wrap: wrap; gap: 2px 4px; padding: 6px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-blocks__cats > button { gap: 3px; height: auto; padding: 2px 5px; border: 0; border-radius: var(--rp-radius-ui); background: none; box-shadow: none; color: var(--rp-label); font: 400 9.5px/1.35 var(--rp-font); /* tiny-label */ letter-spacing: normal; white-space: nowrap; }
+#root .rp-blocks__cats > button:hover { background: rgba(255, 255, 255, .03); color: var(--rp-ink); }
+#root .rp-blocks__cats > button.on { background: var(--rp-hl); color: #fff; font-weight: 600; }
+#root .rp-blocks__cats > button svg { width: 9px; height: 9px; }
+
+/* models: raised rows in one well */
+#root .rp-models__head { display: flex; flex: none; align-items: center; justify-content: space-between; margin-bottom: -4px; padding: 0 2px; color: var(--rp-label-dim); font: 400 9px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-models__head > span:first-child { font-weight: 600; letter-spacing: .14em; }
+#root .rp-models { display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; min-height: 0; padding: 6px; overflow-y: auto; scrollbar-width: none; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-models > li > .rp-model { border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); }
+#root .rp-models > li > .rp-model:hover { background: var(--rp-raised-hover); }
+#root .rp-models li.current > .rp-model { background: var(--rp-raised); box-shadow: var(--rp-ring), var(--rp-raised-shadow); }
+#root .rp-model__name { gap: 10px; padding: 6px 8px; border-radius: var(--rp-well-radius); background: none; font: 600 10.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: normal; }
+#root .rp-model__name:hover:not(:disabled) { background: none; }
+#root .rp-model__pic { width: 26px; height: 26px; border-radius: var(--rp-radius-ui); }
+#root .rp-model__pic :is(svg, img) { display: block; width: 26px; height: 26px; }
+#root .rp-model__text > span { color: var(--rp-ink-2); }
+#root .rp-model__text > small { margin-top: 2px; color: var(--rp-model-sub); font: 400 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: normal; }
+#root .rp-model__fav { padding: 4px; color: var(--rp-label-dim); }
+#root .rp-model__fav:not(.on) { opacity: 0; }
+#root .rp-models > li:hover .rp-model__fav, #root .rp-model__fav:focus-visible { opacity: 1; }
+#root .rp-model__fav svg { width: 10px; height: 10px; }
+#root .rp-presets { margin: 2px 0 4px 36px; border-left-color: var(--rp-divider); }
+#root .rp-presets button { padding: 4px 6px; border-radius: var(--rp-radius-ui); color: var(--rp-text-3); font: 400 10px/1.2 var(--rp-font); /* tiny-label */ }
+
+/* ================= footer: BANK A | BANK B | EXP as stomp tiles ================= */
+#root .rp-rig .rp-assign { display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: stretch; gap: 16px; min-height: 0; padding: 8px 16px; }
+#root .rp-assign > * { position: relative; }
+#root .rp-assign > * + *::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: -8.5px; width: 1px; background: var(--rp-divider); }
+#root .rp-assign__group { display: flex; flex: 1 1 0; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; }
+#root .rp-assign__pedals { display: flex; flex: 0 0 96px; flex-direction: column; align-items: stretch; gap: 4px; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; }
+#root .rp-assign__bank { flex: none; align-self: stretch; margin: 0; color: var(--rp-label-dim); font: 600 8.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .18em; text-align: left; }
+#root .rp-assign__pedals > .rp-assign__bank { text-align: center; }
+#root .rp-assign__switches { display: grid; flex: 1 1 auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: 0; }
+
+#root :is(.rp-assign__fs, .rp-assign__pedals > .rp-exp-pedal) {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
+  width: auto; min-width: 0; min-height: 0;
+  padding: 7px 8px;
+  border: 0; border-radius: var(--rp-radius-ui);
+  background: var(--rp-raised);
+  box-shadow: var(--rp-stomp-shadow);
+  overflow: hidden;
+  cursor: pointer;
+  transition: background .12s ease, transform .08s ease;
+}
+#root :is(.rp-assign__fs, .rp-assign__pedals > .rp-exp-pedal):hover { background: var(--rp-raised-hover); }
+#root :is(.rp-assign__fs, .rp-assign__pedals > .rp-exp-pedal):active { transform: translateY(1px); }
+#root .rp-assign__fs .rp-fsw { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-height: 0; padding: 0; }
+#root .rp-assign__fs .rp-fsw__disc, #root .rp-exp-pedal__shape { display: none; }
+#root :is(.rp-assign__fs .rp-fsw__stripe, .rp-exp-pedal__stripe) { display: block; flex: none; width: 18px; height: 3px; margin: 0; border-radius: 999px; background: var(--rp-led-off); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8); }
+#root :is(.rp-assign__fs:not([data-empty]) .rp-fsw__stripe, .rp-exp-pedal[data-ink] .rp-exp-pedal__stripe) { background: color-mix(in srgb, var(--knob-colour) 22%, var(--rp-led-off)); box-shadow: none; }
+#root :is(.rp-assign__fs:not([data-empty]) .rp-fsw[data-on="true"] .rp-fsw__stripe, .rp-exp-pedal[data-ink].on .rp-exp-pedal__stripe) { background: var(--knob-colour); box-shadow: 0 0 4px var(--knob-colour), 0 0 10px color-mix(in srgb, var(--knob-colour) 70%, transparent); }
+#root :is(.rp-assign__fs .rp-fsw__caption, .rp-exp-pedal__caption) { max-width: 100%; overflow: hidden; color: var(--rp-ink-2); font: 700 9.5px/1.25 var(--rp-font); /* tiny-label */ letter-spacing: .05em; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+#root .rp-assign__fs[data-empty] .rp-fsw__caption { color: var(--rp-label); }
+#root :is(.rp-assign__fs, .rp-exp-pedal) .rp-assign__sub { display: flex; align-items: center; justify-content: center; max-width: 100%; margin: 0; color: var(--rp-label); font: 400 7.5px/1.25 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+/* assigned: off = a trace of its colour, on = the whole tile in it, LED lit; no selection frame (a click presses) */
+#root :is(.rp-assign__fs:not([data-empty]), .rp-assign__pedals > .rp-exp-pedal[data-ink]) { background: color-mix(in srgb, var(--knob-colour) 5%, var(--rp-raised)); }
+#root :is(.rp-assign__fs:not([data-empty]), .rp-assign__pedals > .rp-exp-pedal[data-ink]):hover { background: color-mix(in srgb, var(--knob-colour) 10%, var(--rp-raised)); }
+#root .rp-assign__fs:not([data-empty]):has(.rp-fsw[data-on="true"]), #root .rp-assign__pedals > .rp-exp-pedal[data-ink].on { background: color-mix(in srgb, var(--knob-colour) 34%, var(--rp-raised)); }
+#root .rp-assign__pedals > .rp-exp-pedal { flex: 1 1 auto; justify-content: flex-start; }
+#root .rp-assign__pedals > .rp-exp-pedal .rp-exp-pedal__caption { margin-top: auto; }
+
+/* scene state / expression bank lights */
+#root .rp-lights { gap: 2px; margin-left: 4px; }
+#root .rp-lights b { display: inline-grid; place-items: center; width: 9px; height: 9px; border-radius: var(--rp-radius-ui); background: var(--rp-light-off); color: var(--rp-label-dim); font: 700 6.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-lights b[data-on] { background: var(--knob-colour, var(--rp-label)); color: #111; }
+
+/* ================= right: TONE3000, CLOUD and IR lists (same look as the block list) ================= */
+#root .rp-ingr .rp-drawer { gap: 8px; }
+#root .rp-ingr .rp-drawer__head { gap: 8px; padding: 0; }
+#root .rp-ingr .rp-drawer__tools { gap: 6px; }
+#root .rp-ingr :is(.rp-drawer__search, .rp-drawer__sort) { height: 26px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); color: var(--rp-label-dim); }
+#root .rp-ingr .rp-drawer__search svg { width: 11px; height: 11px; }
+#root .rp-ingr .rp-drawer__search input { font: 400 10.5px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-ingr .rp-drawer__sort select { color: var(--rp-text-3); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-ingr .rp-drawer__tools .rp-wellseg { gap: 2px; padding: 2px; border-radius: var(--rp-radius-ui); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-ingr .rp-drawer__tools .rp-wellseg > button { min-height: 20px; padding: 0 7px; border-radius: var(--rp-radius-ui); color: var(--rp-text-3); font: 500 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-ingr .rp-drawer__tools .rp-wellseg > button.on { background: var(--rp-hl); color: #fff; }
+#root .rp-ingr .rp-drawer__cats { gap: 2px 4px; padding: 6px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-ingr .rp-drawer__cats button { padding: 2px 5px; border-radius: var(--rp-radius-ui); color: var(--rp-label); opacity: 1; font: 400 9.5px/1.35 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-ingr .rp-drawer__cats button:hover { background: rgba(255, 255, 255, .03); color: var(--rp-ink); }
+#root .rp-ingr .rp-drawer__cats button[data-on="true"] { background: var(--rp-hl); color: #fff; font-weight: 600; }
+#root .rp-ingr .rp-drawer__cats button[data-on="true"]::after { content: none; }
+#root .rp-ingr :is(.rp-drawer__list, .rp-drawer > ul) { display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; min-height: 0; margin: 0; padding: 6px; list-style: none; overflow-y: auto; scrollbar-width: none; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-ingr .rp-row { border: 0; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); }
+#root .rp-ingr .rp-row:hover { background: var(--rp-raised-hover); }
+#root .rp-ingr .rp-row.on { box-shadow: var(--rp-ring), var(--rp-raised-shadow); }
+#root .rp-ingr .rp-row__main, #root .rp-ingr .rp-row.on .rp-row__main { gap: 8px; padding: 0 6px 0 0; background: none; }
+#root .rp-ingr .rp-row__pick { gap: 8px; padding: 6px 8px; }
+#root .rp-ingr .rp-row__thumb { width: 42px; height: 42px; border-radius: var(--rp-radius-ui); }
+#root .rp-ingr .rp-row__thumb span { font: 800 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-ingr .rp-row__text { gap: 3px; padding: 0; }
+#root .rp-ingr .rp-row__text strong { color: var(--rp-ink); font: 600 10.5px/1.2 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-ingr .rp-row.live .rp-row__text strong { color: var(--rp-hl-ink); }
+#root .rp-ingr .rp-row__text small { color: var(--rp-model-sub); font: 400 8.5px/1.2 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root .rp-ingr .rp-row__var { height: 16px; padding: 0 5px; border: 0; border-radius: var(--rp-radius-ui); background: var(--rp-well); color: var(--rp-label); font: 500 8px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .04em; }
+#root .rp-ingr .rp-row__var.on { background: var(--rp-hl); color: #fff; }
+#root .rp-ingr .rp-row__vars { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0 8px 7px 58px; list-style: none; }
+#root .rp-ingr .rp-row__vars > li { display: block; min-width: 0; max-width: 100%; }
+#root .rp-ingr .rp-row__vars button { display: block; max-width: 100%; height: 16px; padding: 0 5px; overflow: hidden; border-radius: var(--rp-radius-ui); background: var(--rp-well); color: var(--rp-text-2); font: 400 8.5px/16px var(--rp-font); /* tiny-label */ letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+#root .rp-ingr .rp-row__vars button:hover { color: var(--rp-ink); }
+#root .rp-ingr .rp-row__vars button.on { background: var(--rp-hl); color: #fff; }
+#root .rp-ingr .rp-ir__group { display: flex; flex-direction: column; gap: 4px; }
+#root .rp-ingr .rp-ir__group > ul { display: flex; flex-direction: column; gap: 4px; }
+#root .rp-ingr .rp-ir__folder { padding: 4px 4px 0; color: var(--rp-label-dim); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; }
+#root .rp-ingr .rp-ir__group .rp-row > button, #root .rp-ingr .rp-ir__group .rp-row .rp-row__pick { display: block; width: 100%; padding: 7px 8px; border: 0; background: none; color: var(--rp-ink); font: 600 10.5px/1.2 var(--rp-font); /* tiny-label */ text-align: left; cursor: pointer; }
+
+/* tone card (TONES / CLOUD without a slot): picture and facts in a well, load buttons below */
+#root .rp-zone--card :is(.rp-tone__info, .rp-tone__now) { gap: 12px; padding: 10px; border-radius: var(--rp-well-radius); background: var(--rp-well); box-shadow: var(--rp-inset); }
+#root .rp-zone--card .rp-tone__info { grid-template-columns: 64px minmax(0, 1fr); }
+#root .rp-zone--card .rp-tone__info .rp-tone__art { width: 64px; height: 64px; border-radius: var(--rp-well-radius); }
+#root .rp-zone--card .rp-tone__info .rp-tone__art span { font-size: 20px; }
+#root .rp-zone--card .rp-tone__title { font: 700 12.5px/1.2 var(--rp-font); letter-spacing: .02em; }
+#root .rp-zone--card .rp-tone__author { color: var(--rp-text-3); font: 400 10px/1.5 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-tone__facts dt { color: var(--rp-label-dim); font: 600 9px/1.4 var(--rp-font); /* tiny-label */ letter-spacing: .12em; }
+#root .rp-zone--card .rp-tone__facts dd { color: var(--rp-text-2); font: 400 10px/1.4 var(--rp-font); /* tiny-label */ }
+#root .rp-zone--card .rp-tone__load { margin-top: 0; gap: 6px; }
+#root .rp-zone--card .rp-tone__load .rp-btn { height: 24px; padding: 0 10px; border: 0; border-radius: var(--rp-well-radius); background: var(--rp-raised); box-shadow: var(--rp-raised-shadow); color: var(--rp-ink); font: 600 9.5px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .05em; }
+#root .rp-zone--card .rp-tone__load .rp-btn--pri { background: var(--rp-hl); box-shadow: var(--rp-hl-glow); color: #fff; }
+
+/* ================= knob panel grid =================
+   Every cell has the same three lines: control · value · name. Controls, values and names of all sections sit on
+   shared horizontals, section heads on one line above. Two small switches share a cell: upper switch, its name,
+   lower switch, its name on the name line. --knob (set by ParamPanel) shrinks the dials when there are many. */
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups, .rp-eqdlg__knobs) { --vh: 12px; --ctl: var(--knob, 50px); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups:has(.rp-kstack) { --ctl: max(var(--knob, 50px), 36px); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups:has(.rp-kstack .rp-lever) { --ctl: max(var(--knob, 50px), 60px); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups { flex-wrap: wrap; align-content: center; align-content: safe center; align-items: stretch; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroups > .rp-pgroup { justify-content: flex-start; gap: 10px; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup__head { display: flex; flex: none; align-items: center; justify-content: center; gap: 5px; height: 14px; min-height: 0; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup__head .rp-rail { margin: 0; padding: 0; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup__head .rp-rail__track { width: 24px; height: 12px; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup__head .rp-pgroup__icon { display: inline-flex; color: var(--rp-label); }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-knobs { flex: 0 0 auto; align-content: start; align-items: start; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-knobs > :is(.rp-kwide, .rp-kstack:has(.rp-lever)) { grid-column: span 2; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup > .rp-knobs > .rp-kseg { grid-column: span 2; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup, .rp-eqdlg__knobs) .rp-knob,
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > :is(.rp-kswitch, .rp-kseg),
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > .rp-kwide > .rp-choice { display: grid; grid-template-rows: var(--ctl) var(--vh) auto; align-items: center; justify-items: center; gap: 3px 0; width: auto; height: auto; min-height: 0; padding: 0; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > .rp-kwide { width: 100%; min-width: 0; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > .rp-kwide > .rp-choice { width: 100%; justify-items: stretch; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup, .rp-eqdlg__knobs) .rp-knob__caption { display: contents; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup, .rp-eqdlg__knobs) .rp-knob__value { grid-row: 2; align-self: center; margin: 0; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup, .rp-eqdlg__knobs) .rp-knob__dial { grid-row: 1; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup, .rp-eqdlg__knobs) .rp-knob__name { grid-row: 3; align-self: start; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > :is(.rp-kswitch, .rp-kseg) > :not(.rp-kswitch__label) { grid-row: 1; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > :is(.rp-kswitch, .rp-kseg) > .rp-kswitch__label { grid-row: 3; align-self: start; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > .rp-kwide > .rp-choice > .rp-choice__well { grid-row: 1; align-self: center; height: 22px; border-radius: var(--rp-radius-ui); background: var(--rp-field); box-shadow: none; }
+#root :is(:is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-knobs, .rp-eqdlg__knobs) > .rp-kwide > .rp-choice > .rp-choice__name { grid-row: 3; align-self: start; justify-self: center; }
+/* stacked pair: upper switch · upper name · lower switch · lower name (on the name line) */
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-kstack { display: grid; grid-template-rows: calc((var(--ctl) - 3px) / 2) var(--vh) calc((var(--ctl) - 3px) / 2) auto; align-items: center; justify-items: center; gap: 3px 0; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-kstack > * { display: contents; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-kstack > :first-child > .rp-kswitch__label { grid-row: 2; align-self: center; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-kstack > :first-child > :not(.rp-kswitch__label) { grid-row: 1; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-kstack > :last-child > :not(.rp-kswitch__label) { grid-row: 3; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-kstack > :last-child > .rp-kswitch__label { grid-row: 4; align-self: start; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup .rp-lever { gap: 3px; }
+
+/* ================= type: one caption style, grey text, white only for what is picked or playing ================= */
+#root .rp-pcard__screen .rp-screen__label { color: var(--rp-text-2); font: 500 9px/1.2 var(--rp-font); /* tiny-label */ letter-spacing: .06em; text-transform: uppercase; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq, .rp-eqdlg) :is(.rp-knob__name, .rp-kswitch__label, .rp-kwide .rp-choice__name) { color: var(--rp-text-2); font: 500 8px/1.25 var(--rp-font); /* tiny-label */ letter-spacing: .06em; text-transform: uppercase; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq, .rp-eqdlg) .rp-knob__value { color: var(--rp-text-2); font: 500 9px/1.2 var(--rp-font); /* tiny-label */ letter-spacing: 0; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq, .rp-eqdlg) .rp-pgroup__label, #root :is(.rp-zone--card, .rp-drums, .rp-geq) .rp-pgroup--doubling .rp-pgroup__label { color: var(--rp-label); font: 600 9px/1.5 var(--rp-font); /* tiny-label */ letter-spacing: .14em; text-transform: uppercase; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq, .rp-eqdlg) .rp-lever__names button { color: var(--rp-label); font: 500 9px/1.1 var(--rp-font); /* tiny-label */ letter-spacing: .04em; }
+#root :is(.rp-zone--card, .rp-drums, .rp-geq, .rp-eqdlg) .rp-lever__names button[aria-checked="true"] { color: var(--rp-ink); }
+#root .rp-pcard__screen .rp-screen__text { color: var(--rp-text-2); font-weight: 500; }
+#root .rp-chain-head__name { color: var(--rp-label); }
+#root .rp-model__text > span:first-child { color: var(--rp-text-2); }
+#root .rp-models li.current .rp-model__text > span:first-child { color: var(--rp-ink); }
+#root :is(.rp-assign__fs .rp-fsw__caption, .rp-exp-pedal__caption) { color: var(--rp-text-2); font-weight: 600; }
+#root .rp-assign__fs:not([data-empty]):has(.rp-fsw[data-on="true"]) .rp-fsw__caption, #root .rp-exp-pedal[data-ink].on .rp-exp-pedal__caption { color: var(--rp-ink); }
+#root :is(.rp-assign__bank, .rp-side__count, .rp-models__head > span) { color: var(--rp-label); }

@@ -19,6 +19,10 @@ export function switchPress(fs: Record<string, unknown>, number: number, blocks:
   const mode = numeric(fs[`ModeNew${number}`]);
   if (mode === 2) {
     const active = fs[`SceneActive${number}`] === true || numeric(fs.LastScene, -1) + 1 === number;
+    // Pressing the scene that plays again flips a two-state scene, as on the pedal.
+    if (active && numeric(fs[`SceneNumberOfStates${number}`], 1) === 2 && deviceApi.isNative()) {
+      return { on: true, press: async () => { await deviceApi.toggleSceneState(number - 1); await useAppStore.getState().refreshPage("editor", "manual"); } };
+    }
     return { on: active, press: () => useAppStore.getState().selectScene(number - 1) };
   }
   const module = String(fs[`Module${number}`] ?? "Unassigned");

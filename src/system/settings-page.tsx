@@ -1,3 +1,4 @@
+import { openCloudSignIn } from "../library/cloud-account";
 import { useState } from "react";
 import { useAppStore } from "../stores/app-store";
 import { Button, Input, Select } from "../components/ui";
@@ -138,7 +139,7 @@ function ServiceSettings() {
   const store = useAppStore(); const live = store.liveSnapshot;
   const toggle = async (kind: "cloud" | "tone3000", signedIn: boolean) => {
     const path = kind === "cloud" ? "/Evil/Cloud/Master" : "/Evil/API/Tone3000"; const method = signedIn ? "logout" : kind === "cloud" ? "requestUserCodeForLogin" : "startLogin";
-    try { const result = await deviceApi.callMethod(path, method); store.addDiagnostic({ level: "info", source: "Services", message: signedIn ? `Signed out of ${kind}` : `Started ${kind} sign-in`, detail: JSON.stringify(result.body) }); await store.refreshPage("settings", "manual"); }
+    try { const result = kind === "cloud" && !signedIn ? { body: { link: await openCloudSignIn() } } : await deviceApi.callMethod(path, method); store.addDiagnostic({ level: "info", source: "Services", message: signedIn ? `Signed out of ${kind}` : `Started ${kind} sign-in`, detail: JSON.stringify(result.body) }); await store.refreshPage("settings", "manual"); }
     catch (error) { store.addDiagnostic({ level: "warning", source: "Services", message: `Could not manage ${kind}`, detail: deviceErrorDetail(error) }); }
   };
   const service = (kind: "cloud" | "tone3000", label: string, signedIn: boolean) => <Row label={label} hint="on the pedal"><i className={cn("rp-set-led", signedIn && "on")} aria-hidden="true"/><Button size="sm" variant="outline" disabled={!live} onClick={() => void toggle(kind, signedIn)}>{signedIn ? "Sign out" : "Sign in"}</Button></Row>;

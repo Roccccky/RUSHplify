@@ -152,19 +152,30 @@ export function RigMidi() {
 
 const ENGAGE_OFF = ["TOE UP", "TOE DOWN", "STOP"];
 const percent = (value: unknown, fallback: number) => Math.round(numeric(value, fallback / 100) * 100);
+const BANKS = ["A", "B", "C", "D"];
+/** Bank n (0 = A, 1 = B, …) is the object Pedal<n+1>; the mode of A/B lives in Pedal1, of C/D in Pedal3 (as on the pedal). */
+export const pedalPath = (bank: number) => `/Evil/Engine/Pedal${bank + 1}`;
+const modePath = (bank: number) => `/Evil/Engine/Pedal${bank > 1 ? 3 : 1}`;
 
-/** One expression pedal lane: target, parameter, heel and toe in percent. */
-function PedalLane({ pedal, lane, values, busy, write }: { pedal: 1 | 2; lane: number; values: Record<string, unknown>; busy: boolean; write: (properties: Record<string, unknown>) => Promise<unknown> }) {
+/** One expression lane of a bank: target block, its parameter, heel and toe in percent. Like the pedal, the
+ *  block is written first and then its parameter (the first one, until another is picked). */
+function PedalLane({ bank, lane, values, busy, write }: { bank: number; lane: number; values: Record<string, unknown>; busy: boolean; write: (properties: Record<string, unknown>) => Promise<unknown> }) {
   const module = String(values[`Module${lane}`] ?? "Unassigned") || "Unassigned";
   const param = String(values[`Param${lane}`] ?? "");
   const modules = Array.isArray(values[`ModuleList${lane}`]) ? (values[`ModuleList${lane}`] as unknown[]).map(String) : [module];
   const [params, setParams] = useState<string[]>([]);
-  useEffect(() => { let disposed = false; setParams([]); if (module === "Unassigned") return; void deviceApi.pedalParams(pedal, lane, module).then((items) => { if (!disposed) setParams(items); }).catch(() => undefined); return () => { disposed = true; }; }, [pedal, lane, module]);
-  const colour = numeric(values[`AssignmentColour${lane}`], -1);
+  useEffect(() => { let disposed = false; setParams([]); if (module === "Unassigned") return; void deviceApi.pedalParams(bank + 1, lane, module).then((items) => { if (!disposed) setParams(items); }).catch(() => undefined); return () => { disposed = true; }; }, [bank, lane, module]);
+  // AssignmentColour is the HeadRush colour plus one; 0 or less = none.
+  const colour = numeric(values[`AssignmentColour${lane}`], 0) - 1;
   const assigned = module !== "Unassigned";
+  const target = async (next: string) => {
+    if (next === "Unassigned") { await write({ [`Module${lane}`]: next }); await write({ [`Param${lane}`]: "" }); return; }
+    const first = await deviceApi.pedalParams(bank + 1, lane, next).then((items) => items[0] ?? "").catch(() => "");
+    await write({ [`Module${lane}`]: next }); await write({ [`Param${lane}`]: first });
+  };
   return <li className={cn("rp-exp__lane", assigned && "on")}>
-    <i style={colour >= 0 ? { background: colorForIndex(colour) } : undefined}/>
-    <Pick label={`Lane ${lane} target`} value={module} disabled={busy} options={[...new Set([module, ...modules])].map((item) => ({ value: item, text: item === "Unassigned" ? "—" : item }))} onChange={(next) => void write({ [`Module${lane}`]: next, [`Param${lane}`]: "" })}/>
+    <i style={colour >= 0 && param ? { background: colorForIndex(colour) } : undefined}/>
+    <Pick label={`Lane ${lane} target`} value={module} disabled={busy} options={[...new Set([module, ...modules])].map((item) => ({ value: item, text: item === "Unassigned" ? "—" : item }))} onChange={(next) => void target(next)}/>
     {assigned && <Pick label={`Lane ${lane} parameter`} value={param} disabled={busy} options={[...(param ? [] : [{ value: "", text: "—" }]), ...[...new Set([...(param ? [param] : []), ...params])].map((item) => ({ value: item }))]} onChange={(next) => void write({ [`Param${lane}`]: next })}/>}
     {assigned && <span className="rp-exp__range">
       <NumberField label={`Lane ${lane} heel`} value={percent(values[`Min${lane}`], 0)} min={0} max={100} disabled={busy} onCommit={(value) => void write({ [`Min${lane}`]: value / 100 })}/>
@@ -175,14 +186,21 @@ function PedalLane({ pedal, lane, values, busy, write }: { pedal: 1 | 2; lane: n
   </li>;
 }
 
-/** Expression pedal card, compact like HeadRush: mode, A/B bank, the lanes as rows, Auto-Engage options. */
-export function PedalCard({ pedal }: { pedal: 1 | 2 }) {
-  const store = useAppStore(); const path = `/Evil/Engine/Pedal${pedal}`; const values = store.liveSubtree?.[path]?.value ?? {};
+/** Expression pedal card as on the pedal: bank tabs A/B (the bank playing now is lit), the mode (shared by A and B),
+ *  the lanes of the bank shown (Classic 1, Auto-Engage 2 + off position and delay, Advanced 4). */
+export function PedalCard() {
+  const store = useAppStore(); const tree = store.liveSubtree ?? {};
+  const first = tree[pedalPath(0)]?.value ?? {};
+  // The demo has no pedal objects; it shows A and B like the pedal.
+  const banks = deviceApi.isNative() ? Math.max(1, [0, 1, 2, 3].filter((bank) => tree[pedalPath(bank)]).length) : 2;
+  const bank = Math.max(0, Math.min(banks - 1, numeric(first.PedalAssignmentEdit)));
+  const values = tree[pedalPath(bank)]?.value ?? {};
   const { busy, write } = useWrite("Expression");
-  const put = (properties: Record<string, unknown>) => write(path, properties);
-  const mode = pedal === 1 ? Math.max(0, Math.min(2, numeric(values.PedalMode))) as 0 | 1 | 2 : null;
-  const capabilities = expressionPedalCapabilities(pedal, mode);
+  const put = (properties: Record<string, unknown>) => write(pedalPath(bank), properties);
+  const mode = Math.max(0, Math.min(2, numeric(tree[modePath(bank)]?.value?.PedalMode))) as 0 | 1 | 2;
+  const capabilities = expressionPedalCapabilities(mode);
   const lanes = Array.from({ length: capabilities.assignmentLimit }, (_, index) => index + 1);
+  const playing = (index: number) => { const live = tree[pedalPath(index > 1 ? 2 : 0)]?.value?.PedalAssignment === true; return index % 2 === 1 ? live : !live; };
   const delay = Math.round(numeric(values.AutoEngageDelay) * 5000);
   // The fader moves locally; the pedal gets the value once the hand rests for a moment.
   const [delayShown, setDelayShown] = useState(delay);
@@ -192,10 +210,10 @@ export function PedalCard({ pedal }: { pedal: 1 | 2 }) {
   const changeDelay = (value: number) => { setDelayShown(value); window.clearTimeout(delayTimer.current); delayTimer.current = window.setTimeout(() => void put({ AutoEngageDelay: value / 5000 }), 250); };
   return <div className="rp-exp">
     <div className="rp-exp__head">
-      {pedal === 1 && <Segment label="Pedal mode" value={mode ?? 0} disabled={busy} options={["CLASSIC", "ADVANCED", "AUTO-ENGAGE"].map((text, index) => ({ value: index, text }))} onChange={(index) => void put({ PedalMode: index })}/>}
-      {capabilities.supportsBankSwitching && "PedalAssignmentEdit" in values && <Segment label="Pedal bank" value={numeric(values.PedalAssignmentEdit)} disabled={busy} options={[{ value: 0, text: "A" }, { value: 1, text: "B" }]} onChange={(index) => void put({ PedalAssignmentEdit: index })}/>}
+      {banks > 1 && <Segment label="Pedal bank" value={bank} disabled={busy} options={BANKS.slice(0, banks).map((text, index) => ({ value: index, text, mark: <span className="rp-exp__tab">{text}{playing(index) && <i className="rp-dot on" aria-label="Playing"/>}</span> }))} onChange={(index) => void write(pedalPath(0), { PedalAssignmentEdit: index })}/>}
+      <Segment label="Pedal mode" value={mode} disabled={busy} options={["CLASSIC", "ADVANCED", "AUTO-ENGAGE"].map((text, index) => ({ value: index, text }))} onChange={(index) => void write(modePath(bank), { PedalMode: index })}/>
     </div>
-    <ol className="rp-exp__lanes" aria-label="Pedal targets">{lanes.map((lane) => <PedalLane key={lane} pedal={pedal} lane={lane} values={values} busy={busy} write={put}/>)}</ol>
+    <ol className="rp-exp__lanes" aria-label="Pedal targets">{lanes.map((lane) => <PedalLane key={`${bank}-${lane}`} bank={bank} lane={lane} values={values} busy={busy} write={put}/>)}</ol>
     {capabilities.supportsAutoEngage && <div className="rp-exp__engage">
       <label className="rp-hw__cell"><span>OFF POSITION</span><Pick label="Off position" value={String(numeric(values.AutoEngageMode))} disabled={busy} options={ENGAGE_OFF.map((text, index) => ({ value: String(index), text }))} onChange={(next) => void put({ AutoEngageMode: Number(next) })}/></label>
       <Fader label="Off delay" value={delayShown} min={0} max={5000} step={10} unit="ms" onChange={changeDelay}/>

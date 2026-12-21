@@ -1,21 +1,20 @@
 import { blockColour } from "../domain/block-inspiration";
-import { BookmarkX, Check, Copy, Pencil, Save, Trash2 } from "lucide-react";
+import { Check, Pencil, Save, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "../stores/app-store";
 import { Button, Dialog } from "../components/ui";
-import { ParameterControl } from "../components/system/controls";
 import { EqGraph } from "../components/system/eq-graph";
-import { ReflectionEditor } from "../components/system/reflection-editor";
 import { LeverSwitch, RailToggle, Screen, Segment, type ScreenRow } from "../components/rp/controls";
 import { BlockPicture } from "../components/rp/block-picture";
+import { BlockArt } from "../components/rp/block-art";
 import { EditableName, NameField } from "../components/rp/name-field";
+import { ConfirmButton } from "../components/rp/confirm-button";
 import { inspiredByLabel } from "../domain/block-inspiration";
-import { ParamControl, ParamPanel, autoGroups, namGroups } from "./param-panel";
+import { ParamControl, ParamPanel, autoGroups, namGroups, type ParamGroup } from "./param-panel";
 import type { HeadRushObject, Parameter, RigBlock } from "../domain/types";
 import { BLOCK_CATEGORY_COLORS, BLOCK_CATEGORY_GROUPS, blockBelongsToCategoryGroup, categoryGroupForBlock } from "../domain/block-categories";
 import { equalizerBands, slotEqualizerParameters } from "../domain/equalizer";
-import { colorForIndex } from "../domain/headrush-reflection";
-import { expressionPedalCapabilities } from "../domain/expression-pedal";
+import { colorForIndex, parameterDeviceValue, parametersForObject } from "../domain/headrush-reflection";
 import { isNamBlock, isNamModule, parseNamModule } from "../domain/nam";
 import { DEFAULT_TONE3000_FILTERS, deviceApi } from "../services/device-api";
 import { captureRole, slotCapture } from "../domain/cab-match";
@@ -45,12 +44,14 @@ type CardStyle = React.CSSProperties & { "--card-colour"?: string };
 
 /** NAMplify card, read top to bottom: head (on/off, name, caption, tools) → what it is → how it sounds.
  *  No stompbox foot: on/off lives in the head. */
-export function Card({ colour, enabled = true, power, caption, tools, title, className, children }: { colour?: string; enabled?: boolean; className?: string; power?: { label: string; on: boolean; onChange: (on: boolean) => void }; caption: string; tools?: React.ReactNode; title: string; children: React.ReactNode }) {
+export function Card({ colour, enabled = true, power, art, caption, lanes, tools, title, className, children }: { colour?: string; enabled?: boolean; className?: string; art?: React.ReactNode; power?: { label: string; on: boolean; onChange: (on: boolean) => void }; caption: string; lanes?: React.ReactNode; tools?: React.ReactNode; title: string; children: React.ReactNode }) {
   return <div className={cn("rp-card rp-pcard", className)} data-enabled={enabled} style={colour ? { "--card-colour": colour } as CardStyle : undefined}>
     <header className="rp-pcard__top">
       {power && <RailToggle label={power.label} on={power.on} colour={colour} onChange={power.onChange}/>}
+      {art && <span className="rp-pcard__mark" aria-hidden="true">{art}</span>}
       <strong className="rp-pcard__title">{title}</strong>
       <small>{caption}</small>
+      {lanes}
       <span className="rp-grow"/>{tools}
     </header>
     <div className="rp-pcard__body">{children}</div>
@@ -58,7 +59,7 @@ export function Card({ colour, enabled = true, power, caption, tools, title, cla
 }
 
 function Tool({ label, onClick, disabled, children, danger }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode; danger?: boolean }) {
-  return <button type="button" className={cn("rp-ibtn rp-ibtn--sm", danger && "rp-ibtn--danger")} aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}</button>;
+  return <button type="button" className={cn("rp-glyph", danger && "rp-glyph--danger")} aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
 function useModuleChoices() {
@@ -75,7 +76,8 @@ export function BlockInspector({ block }: { block: RigBlock }) {
   const store = useAppStore();
   const [presets, setPresets] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [eqOpen, setEqOpen] = useState(false);
   const [presetNaming, setPresetNaming] = useState<"new" | "rename" | null>(null);
-  useEffect(() => setPresetNaming(null), [block.id, block.name]);
+  const [lane, setLane] = useState(0);
+  useEffect(() => { setPresetNaming(null); setLane(0); }, [block.id, block.name]);
   const nam = isNamBlock(block);
   useEffect(() => { if (nam) return; let disposed = false; void deviceApi.blockPresets(block.name).then((items) => { if (!disposed) setPresets(items); }).catch(() => undefined); return () => { disposed = true; }; }, [block.name, nam]);
   const choices = useModuleChoices();
@@ -110,9 +112,10 @@ export function BlockInspector({ block }: { block: RigBlock }) {
   const presetIndex = Math.max(0, presetOptions.indexOf(block.presetName && presets.includes(block.presetName) ? block.presetName : ""));
   const loadPreset = (name: string) => void run(() => store.loadBlockPreset(block.id, name));
   // Preset names are typed in place (NameField); errors stay in the field.
-  const savePreset = async (name: string) => { if (!block.moduleTypeId) return; await deviceApi.createBlockPreset(block.name, block.moduleTypeId, name); await refresh(); setPresetNaming(null); };
+  const savePreset = async (name: string) => { await deviceApi.createBlockPreset(block.name, name); await refresh(); setPresetNaming(null); };
   const renamePreset = async (name: string) => { if (!block.presetName) return; await deviceApi.renameBlockPreset(block.name, block.presetName, name); await refresh(); setPresetNaming(null); if (deviceApi.isNative()) await store.refreshFull("manual"); };
-  const deletePreset = () => run(async () => { if (!block.presetName || !window.confirm(`Delete preset “${block.presetName}”?`)) return; await deviceApi.deleteBlockPreset(block.name, block.presetName); await refresh(); });
+  // Two clicks (ConfirmButton): window.confirm never shows in the Tauri WebView, so it used to do nothing.
+  const deletePreset = () => run(async () => { if (!block.presetName) return; await deviceApi.deleteBlockPreset(block.name, block.presetName); await refresh(); await store.refreshPage("editor", "manual"); });
   const host = block.sourcePath ?? "/Evil/Engine/Patch/Neural_Amp_Modeler";
   // A capture kept on the pedal (SAVE, Keep, a recalled rig) is "On pedal"; TONE3000 only while a preview plays
   // or while the user browses TONE3000 for a slot without a stored capture.
@@ -145,57 +148,64 @@ export function BlockInspector({ block }: { block: RigBlock }) {
     third,
   ];
   const title = (group?.label ?? block.category).toUpperCase();
-  const main = <Card colour={color} enabled={block.enabled} caption={`SLOT ${block.slot + 1}`} title={title}
+  const shown = doubled ? lane : 0;
+  // Lane 2 shows the same rows as lane 1; what belongs to the block (category, model, preset) is locked there.
+  const lockedThird: ScreenRow = { ...third, disabled: true, onPick: undefined, onStep: undefined, options: undefined, menu: undefined, action: undefined, onOpen: undefined };
+  const lanesLever = <div className="rp-kseg"><LeverSwitch label="Doubling" value={doubled ? "Double" : "Single"} colour={color} disabled={busy} options={[{ value: "Single", text: "SINGLE" }, { value: "Double", text: "DOUBLE" }]} onChange={(next) => change("Doubling", next)}/><span className="rp-kswitch__label">Lanes</span></div>;
+  const doubling = doubleable ? <section className="rp-pgroup rp-pgroup--doubling" aria-label="DOUBLING" style={{ "--units": 2 + (doubled ? stereo.length : 0) } as React.CSSProperties}>
+    <header className="rp-pgroup__head"><span className="rp-pgroup__label">DOUBLING</span></header>
+    <div className="rp-knobs">
+      {doubled && doubleMode ? <div className="rp-kstack">{lanesLever}<ParamControl parameter={{ ...doubleMode, label: "Mode" }} colour={color} onChange={change}/></div> : lanesLever}
+      {doubled && stereo.map((parameter) => <ParamControl key={parameter.id} parameter={parameter} colour={color} onChange={change}/>)}
+    </div>
+  </section> : null;
+  const knobs = nam ? parameters : shown === 0 ? lane1 : lane2;
+  // A doubled block: LANE 1 / LANE 2 in the head pick the lane; head, rows and sections stay in their places.
+  const lanes = doubled ? <span className="rp-pcard__lanes" role="tablist" aria-label={`${block.name} lanes`}>{["LANE 1", "LANE 2"].map((text, index) => <button key={text} type="button" role="tab" aria-selected={lane === index} className={cn(lane === index && "on")} onClick={() => setLane(index)}>{text}</button>)}</span> : undefined;
+  return <Card colour={color} enabled={block.enabled} art={<BlockArt name={block.name} category={block.category} size={24}/>} caption={`SLOT ${block.slot + 1}`} lanes={lanes} title={title}
     power={{ label: `${block.enabled ? "Bypass" : "Enable"} ${block.name}`, on: block.enabled, onChange: () => void store.toggleBlock(block.id) }}
     tools={<>
       {!nam && <>
-        <Tool label="Save preset" disabled={busy || !block.moduleTypeId} onClick={() => setPresetNaming("new")}><Save size={14}/></Tool>
-        <Tool label="Rename preset" disabled={!block.presetName} onClick={() => setPresetNaming("rename")}><Pencil size={14}/></Tool>
-        <Tool label="Delete preset" disabled={!block.presetName} onClick={() => void deletePreset()}><BookmarkX size={14}/></Tool>
+        <Tool label="Save preset" disabled={busy} onClick={() => setPresetNaming("new")}><Save size={13}/></Tool>
+        <Tool label="Rename preset" disabled={!block.presetName} onClick={() => setPresetNaming("rename")}><Pencil size={13}/></Tool>
+        <ConfirmButton className="rp-glyph" label="Delete preset" disabled={busy || !block.presetName} onConfirm={() => void deletePreset()}><Trash2 size={13}/></ConfirmButton>
         <span className="rp-pcard__toolsep" aria-hidden="true"/>
       </>}
-      <Tool label={`Remove ${block.name}`} disabled={busy} onClick={() => void run(() => store.removeBlock(block.id))}><Trash2 size={14}/></Tool>
+      <Tool danger label={`Remove ${block.name}`} disabled={busy} onClick={() => void run(() => store.removeBlock(block.id))}><X size={14}/></Tool>
     </>}>
     <div className="rp-pcard__now">
-      <span className="rp-pcard__art">{nam && capture.image ? <img src={capture.image} alt=""/> : <BlockPicture name={block.name} size={56}/>}</span>
-      <div className="rp-pcard__screencol">
-        <Screen className="rp-pcard__screen" labelled rows={(fileRow ? [...rows(third), fileRow] : rows(third)).filter((row) => !(presetNaming && row.key === "preset"))}/>
-        {presetNaming && !nam && <div className="rp-pcard__naming"><small aria-hidden="true">{presetNaming === "new" ? "SAVE AS" : "PRESET"}</small>
-          <NameField label={presetNaming === "new" ? "New preset name" : "Preset name"} taken={presets} value={presetNaming === "rename" ? block.presetName ?? "" : ""} placeholder={`${block.name} preset`}
-            onCancel={() => setPresetNaming(null)} onSubmit={presetNaming === "new" ? savePreset : renamePreset}/></div>}
-      </div>
+      {shown === 0 ? <>
+        <span className="rp-pcard__art">{nam && capture.image ? <img src={capture.image} alt=""/> : <BlockPicture name={block.name} size={56}/>}</span>
+        <div className="rp-pcard__screencol">
+          <Screen className="rp-pcard__screen" labelled rows={(fileRow ? [...rows(third), fileRow] : rows(third)).filter((row) => !(presetNaming && row.key === "preset"))}/>
+          {presetNaming && !nam && <div className="rp-pcard__naming"><small aria-hidden="true">{presetNaming === "new" ? "SAVE AS" : "PRESET"}</small>
+            <NameField label={presetNaming === "new" ? "New preset name" : "Preset name"} taken={presets} value={presetNaming === "rename" ? block.presetName ?? "" : ""} placeholder={`${block.name} preset`}
+              onCancel={() => setPresetNaming(null)} onSubmit={presetNaming === "new" ? savePreset : renamePreset}/></div>}
+        </div>
+      </> : <SecondScreen block={block} nam={nam} file={file2} rows={rows} locked={lockedThird} onChange={change}/>}
+      {eqBands.length > 0 && <button type="button" className="rp-eqmini" aria-label="Graphic EQ" onClick={() => setEqOpen(true)}><span className="rp-eqmini__head" aria-hidden="true">EQ</span><EqGraph compact parameters={eqParameters}/></button>}
     </div>
     {(error || (nam && store.slotError)) && <p className="rp-pcard__error" role="alert">{error ?? store.slotError}</p>}
-    {nam ? <ParamPanel parameters={parameters} groups={namGroups("")} colour={color} onChange={change}/> : lane1.length > 0 && <ParamPanel parameters={lane1} groups={autoGroups(lane1)} colour={color} onChange={change}/>}
-    {(doubleable || eqBands.length > 0) && <footer className="rp-pcard__foot">
-      {doubleable && <div className="rp-kseg"><LeverSwitch label="Doubling" value={doubled ? "Double" : "Single"} colour={color} disabled={busy} options={[{ value: "Single", text: "SINGLE" }, { value: "Double", text: "DOUBLE" }]} onChange={(next) => change("Doubling", next)}/><span className="rp-kswitch__label"><Copy size={9}/> Doubling</span></div>}
-      {doubled && doubleMode && <ParamControl parameter={{ ...doubleMode, label: "Double mode" }} colour={color} onChange={change}/>}
-      {doubled && stereo.map((parameter) => <ParamControl key={parameter.id} parameter={parameter} colour={color} onChange={change}/>)}
-      {eqBands.length > 0 && <button type="button" className="rp-eqmini" aria-label="Graphic EQ" onClick={() => setEqOpen(true)}><EqGraph compact parameters={eqParameters}/><span className="rp-kswitch__label">EQ</span></button>}
-    </footer>}
-    <Dialog open={eqOpen} onClose={() => setEqOpen(false)} title={`${block.name} · EQ`} width="860px" footer={<Button variant="primary" onClick={() => setEqOpen(false)}>Done</Button>}>
-      <div className="graphic-eq-dialog"><EqGraph parameters={eqParameters} onParameterChange={(parameter, next) => store.updateParameter(block.id, parameter.id, next)}/><div className="graphic-eq-controls">{eqParameters.map((parameter) => <ParameterControl compact key={parameter.id} parameter={parameter} onChange={(next) => store.updateParameter(block.id, parameter.id, next)}/>)}</div></div>
+    {(knobs.length > 0 || doubling) && <ParamPanel parameters={knobs} groups={nam ? namGroups(shown === 0 ? "" : "2") : autoGroups(knobs)} colour={color} extra={doubling} onChange={change}/>}
+    <Dialog open={eqOpen} onClose={() => setEqOpen(false)} title={`${block.name} · EQ`} width="820px" className="rp-eqdlg" footer={<Button variant="primary" onClick={() => setEqOpen(false)}>Done</Button>}>
+      <div className="graphic-eq-dialog" style={{ "--card-colour": color } as React.CSSProperties}><EqGraph parameters={eqParameters} onParameterChange={(parameter, next) => store.updateParameter(block.id, parameter.id, next)}/>
+        <ParamPanel parameters={eqParameters} colour={color} className="rp-eqdlg__knobs" onChange={(id, next) => void store.updateParameter(block.id, id, next)}/></div>
     </Dialog>
   </Card>;
-  if (!doubled) return main;
-  return <div className="rp-pcards">{main}<SecondCard block={block} nam={nam} file={file2} title={title} rows={rows} parameters={nam ? parameters : lane2} colour={color} run={run} onChange={change}/></div>;
 }
 
-/** The doubled second lane as a card of its own, built like the first: same picture, same screen, same
- *  sections. Category and model belong to the block, so they only show here. */
-function SecondCard({ block, nam, file, title, rows, parameters, colour, run, onChange }: { block: RigBlock; nam: boolean; file?: Parameter; title: string; rows: (third: ScreenRow, locked?: boolean) => ScreenRow[]; parameters: Parameter[]; colour: string; run: (task: () => Promise<unknown>) => Promise<void>; onChange: (id: string, value: Parameter["value"]) => void }) {
+/** The rows of the doubled second lane: the same rows as lane 1, with the block's own rows locked and the
+ *  second file (IR 2, capture 2) in the last row. */
+function SecondScreen({ block, nam, file, rows, locked, onChange }: { block: RigBlock; nam: boolean; file?: Parameter; rows: (third: ScreenRow, locked?: boolean) => ScreenRow[]; locked: ScreenRow; onChange: (id: string, value: Parameter["value"]) => void }) {
   const capture = useCapture(block, "2", "local");
   const fileRow = useFileRow(file, false, onChange);
-  const third: ScreenRow = nam
-    ? { key: "capture2", label: "Capture", text: capture.text, menu: capture.options.length ? capture.options : undefined, value: capture.value, disabled: !capture.options.length, onPick: capture.pick, onStep: capture.step }
-    : fileRow ?? { key: "lane", label: "Lane", text: "Second", disabled: true };
-  return <Card className="rp-pcard--second" colour={colour} enabled={block.enabled} caption={`SLOT ${block.slot + 1} · 2ND`} title={title}>
-    <div className="rp-pcard__now">
-      <span className="rp-pcard__art">{nam && capture.image ? <img src={capture.image} alt=""/> : <BlockPicture name={block.name} size={56}/>}</span>
-      <Screen className="rp-pcard__screen" labelled rows={rows(third, true)}/>
-    </div>
-    {nam ? <ParamPanel parameters={parameters} groups={namGroups("2")} colour={colour} onChange={onChange}/> : parameters.length > 0 && <ParamPanel parameters={parameters} groups={autoGroups(parameters)} colour={colour} onChange={onChange}/>}
-  </Card>;
+  const list = nam
+    ? rows({ key: "capture2", label: "Capture", text: capture.text, menu: capture.options.length ? capture.options : undefined, value: capture.value, disabled: !capture.options.length, onPick: capture.pick, onStep: capture.step }, true)
+    : [...rows(locked, true), ...(fileRow ? [fileRow] : [])];
+  return <>
+    <span className="rp-pcard__art">{nam && capture.image ? <img src={capture.image} alt=""/> : <BlockPicture name={block.name} size={56}/>}</span>
+    <div className="rp-pcard__screencol"><Screen className="rp-pcard__screen" labelled rows={list}/></div>
+  </>;
 }
 
 /** Screen row for a block's file (IR, clone, reverb file): every matching file on the pedal, grouped by folder.
@@ -271,10 +281,63 @@ function useCapture(block: RigBlock, lane: "" | "2", source: CaptureSource) {
     step: (direction: -1 | 1) => options.length && pick(options[(Math.max(-1, index) + direction + options.length) % options.length].value) };
 }
 
+/** IN, OUT and the parallel MIX have presets like blocks (pedal folders Blocks/Input, Blocks/Output, Blocks/Mix):
+ *  a PRESET row with ◀ ▶ and the list, Save / Rename / Delete in the head. */
 export function NodeInspector({ node, object }: { node: RoutingNode; object?: HeadRushObject }) {
-  return <Card caption="RIG" title={NODE_LABEL[node].toUpperCase()}>
-    {object ? NODE_GROUPS[node].map((group) => <section key={group.label} className="rp-pcard__group"><h4>{group.label}</h4><ReflectionEditor path={NODE_PATH[node]} object={object} include={group.properties} appearance="knobs" refreshPage="editor" emptyText="—"/></section>) : <EmptyLed/>}
+  const store = useAppStore();
+  const blockName = NODE_LABEL[node];
+  const current = String(object?.value?.PresetName ?? "");
+  const [presets, setPresets] = useState<string[]>([]);
+  const [naming, setNaming] = useState<"new" | "rename" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const refresh = async () => setPresets(await deviceApi.blockPresets(blockName).catch(() => []));
+  useEffect(() => { setNaming(null); setError(null); void refresh(); }, [node]);
+  const run = async (task: () => Promise<unknown>) => { setBusy(true); setError(null); try { await task(); await store.refreshPage("editor", "manual"); } catch (failure) { setError(deviceErrorMessage(failure)); } finally { setBusy(false); } };
+  const load = (name: string) => void run(async () => { if (name) await deviceApi.loadBlockPreset(blockName, name); });
+  const save = async (name: string) => { await deviceApi.createBlockPreset(blockName, name); await refresh(); setNaming(null); await store.refreshPage("editor", "manual"); };
+  const rename = async (name: string) => { if (!current) return; await deviceApi.renameBlockPreset(blockName, current, name); await refresh(); setNaming(null); await store.refreshPage("editor", "manual"); };
+  const remove = () => void run(async () => { if (!current) return; await deviceApi.deleteBlockPreset(blockName, current); await refresh(); });
+  const options = ["", ...presets];
+  const index = Math.max(0, options.indexOf(current && presets.includes(current) ? current : ""));
+  const row: ScreenRow = { key: "preset", label: "Preset", text: current || "Default", options, value: options[index], disabled: busy || !object, onPick: load,
+    onStep: presets.length ? (direction) => load(options[(index + direction + options.length) % options.length] || presets[0]) : undefined };
+  return <Card caption="RIG" title={blockName.toUpperCase()} tools={object ? <>
+    <Tool label={`Save ${blockName} preset`} disabled={busy} onClick={() => setNaming("new")}><Save size={13}/></Tool>
+    <Tool label={`Rename ${blockName} preset`} disabled={busy || !current} onClick={() => setNaming("rename")}><Pencil size={13}/></Tool>
+    <ConfirmButton className="rp-glyph" label={`Delete ${blockName} preset`} disabled={busy || !current} onConfirm={remove}><Trash2 size={13}/></ConfirmButton>
+  </> : undefined}>
+    {object && <div className="rp-pcard__now rp-pcard__now--node"><div className="rp-pcard__screencol">
+      {naming ? <div className="rp-pcard__naming"><small aria-hidden="true">{naming === "new" ? "SAVE AS" : "PRESET"}</small>
+        <NameField label={naming === "new" ? "New preset name" : "Preset name"} taken={presets} value={naming === "rename" ? current : ""} placeholder={`${blockName} preset`} onCancel={() => setNaming(null)} onSubmit={naming === "new" ? save : rename}/></div>
+        : <Screen className="rp-pcard__screen" labelled rows={[row]}/>}
+    </div></div>}
+    {error && <p className="rp-pcard__error" role="alert">{error}</p>}
+    {object ? <NodeKnobs node={node} object={object}/> : <EmptyLed/>}
   </Card>;
+}
+
+/** IN / MIX / OUT controls as knob sections, like a block card (one panel, no scrolling). A turn shows at
+ *  once and goes to the pedal after a short pause. */
+function NodeKnobs({ node, object }: { node: RoutingNode; object: HeadRushObject }) {
+  const store = useAppStore();
+  const groups = useMemo<ParamGroup[]>(() => NODE_GROUPS[node].map((group) => ({ label: group.label, ids: group.properties })), [node]);
+  const [local, setLocal] = useState<Record<string, unknown>>({});
+  useEffect(() => setLocal({}), [node, object]);
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => () => timers.current.forEach((timer) => clearTimeout(timer)), []);
+  const merged = useMemo<HeadRushObject>(() => ({ ...object, value: { ...object.value, ...local } }), [object, local]);
+  const parameters = useMemo(() => parametersForObject(merged, groups.flatMap((group) => group.ids)), [merged, groups]);
+  const change = (id: string, value: Parameter["value"]) => {
+    const parameter = parameters.find((item) => item.id === id); if (!parameter) return;
+    const property = parameter.sourceProperty ?? parameter.id; const next = parameterDeviceValue(parameter, value);
+    setLocal((current) => ({ ...current, [property]: next }));
+    clearTimeout(timers.current.get(property));
+    timers.current.set(property, setTimeout(() => void deviceApi.setProperties(NODE_PATH[node], { [property]: next })
+      .then(() => store.refreshPage("editor", "manual"))
+      .catch((error) => store.addDiagnostic({ level: "warning", source: "Rig Editor", message: `Could not update ${parameter.label}`, detail: deviceErrorDetail(error) })), typeof value === "number" ? 180 : 0));
+  };
+  return parameters.length ? <ParamPanel parameters={parameters} groups={groups.filter((group) => group.ids.some((id) => parameters.some((item) => item.id === id)))} onChange={change}/> : <EmptyLed/>;
 }
 
 function EmptyLed() { return <div className="rp-pcard__empty" aria-hidden="true"><i className="rp-dot"/></div>; }
@@ -310,30 +373,31 @@ export function SwitchInspector({ number }: { number: number }) {
   const blocks = chainSlots((store.liveSnapshot?.rig ?? store.rigs.find((rig) => rig.id === store.selectedRigId) ?? store.rigs[0])?.blocks ?? []);
   // A scene switch keeps its LED in MacroColour (1-based) too; both are written so pedal and strip agree.
   const paint = (index: number) => write(mode === 2 ? { [`FootSwitchColour${number}`]: index, [`MacroColour${number}`]: index + 1 } : { [`FootSwitchColour${number}`]: index });
+  const swatches = <div className="rp-swatches" role="radiogroup" aria-label="LED colour">{SWITCH_COLOURS.map((name, index) => <button key={name} role="radio" aria-checked={colour === index} aria-label={name} title={name} style={{ "--swatch": colorForIndex(index) } as React.CSSProperties} className={cn(colour === index && "on")} onClick={() => void paint(index)}>{colour === index && <Check size={10}/>}</button>)}</div>;
   return <Card colour={colorForIndex(colour)} enabled={on} caption={`FOOTSWITCH ${position} · BANK ${bank}`} title={label}
     power={{ label: `Press footswitch ${position}`, on, onChange: () => { if (!busy) void press?.().catch(() => undefined); } }}>
-    <RigMidi/>
-    <div className="rp-pcard__stack">
-      <div className="rp-choice rp-choice--row rp-fsname"><span className="rp-choice__name">NAME</span>
+    <div className="rp-pcard__stack rp-fscard">
+      <div className="rp-fshead"><div className="rp-choice rp-choice--row rp-fsname"><span className="rp-choice__name">NAME</span>
         <EditableName label="Footswitch name" value={label} editing={naming} onEditingChange={setNaming} disabled={busy || !renamable} textClassName="rp-fsname__text" onRename={(name) => write({ [`FootSwitchText${number}`]: name })}/>
         {!naming && <button type="button" className="rp-ibtn rp-ibtn--sm" aria-label="Rename footswitch" disabled={busy || !renamable} onClick={() => setNaming(true)}><Pencil size={13}/></button>}
       </div>
       <Segment label="Footswitch mode" value={mode} disabled={busy} options={SWITCH_MODES.map((name, index) => ({ value: index, text: name.toUpperCase() }))} onChange={(index) => void write({ [`ModeNew${number}`]: index })}/>
-      {mode !== 2 && <>
+        {swatches}</div>
+      {mode !== 2 && <div className="rp-fstarget">
         <Choice label="TARGET" value={module} disabled={busy || !modules.length} options={(modules.length ? modules : [module]).map((item) => ({ value: item }))} onChange={(next) => void target(next)}/>
         {module !== "Unassigned" && <Choice label="ACTION" value={operation} disabled={busy || !operations.length} options={[...(!operation ? [{ value: "" }] : []), ...(operations.length ? operations : operation ? [{ label: operation, isDisabled: false }] : []).map((item) => ({ value: item.label, disabled: item.isDisabled }))]} onChange={(next) => void write({ [`Module${number}`]: module, [`Operation${number}`]: next })}/>}
-      </>}
+      </div>}
       {mode !== 2 && module === "MIDI Out" && <MidiOutEditor assigned={operation === "New/Edit..." ? "" : operation} onAssign={(name) => write(name ? { [`Module${number}`]: "MIDI Out", [`Operation${number}`]: name } : { [`Module${number}`]: "Unassigned", [`Operation${number}`]: "" })}/>}
-      {mode === 2 && <SceneEditor number={number} blocks={blocks} busy={busy} write={write}/>}
-      <div className="rp-swatches" role="radiogroup" aria-label="LED colour">{SWITCH_COLOURS.map((name, index) => <button key={name} role="radio" aria-checked={colour === index} aria-label={name} title={name} style={{ "--swatch": colorForIndex(index) } as React.CSSProperties} className={cn(colour === index && "on")} onClick={() => void paint(index)}>{colour === index && <Check size={10}/>}</button>)}</div>
+      {mode === 2 && <SceneEditor number={number} blocks={blocks} busy={busy} write={write} footer={<RigMidi/>}/>}
+      {mode !== 2 && <div className="rp-cardfoot"><RigMidi/></div>}
     </div>
   </Card>;
 }
 
-/** Expression pedal (1 = onboard, 2 = external): mode, A/B bank, targets, Auto-Engage. No pedal picture. */
-export function PedalInspector({ pedal }: { pedal: 1 | 2 }) {
-  const store = useAppStore(); const object = store.liveSubtree?.[`/Evil/Engine/Pedal${pedal}`];
-  return <Card caption="EXPRESSION" title={pedal === 1 ? "Expression pedal" : "External pedal"}>
-    {object || !deviceApi.isNative() ? <PedalCard pedal={pedal}/> : <EmptyLed/>}
+/** Expression pedal: bank tabs A/B, mode, targets, Auto-Engage. No pedal picture. */
+export function PedalInspector() {
+  const store = useAppStore(); const object = store.liveSubtree?.["/Evil/Engine/Pedal1"];
+  return <Card caption="EXPRESSION" title="Expression pedal">
+    {object || !deviceApi.isNative() ? <PedalCard/> : <EmptyLed/>}
   </Card>;
 }

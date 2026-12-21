@@ -493,7 +493,7 @@ describe("Tones Test Rig Studio UI", () => {
     expect(screen.getByRole("button", { name: /Remove Flanger from favourites/i })).toHaveClass("favorite");
   });
 
-  it("shows a recoverable empty editor when its selected workspace was removed", () => {
+  it("shows a recoverable empty editor when its selected workspace is gone", () => {
     useAppStore.setState({ testRigs: [], selectedTestRigId: "" });
     const close = vi.fn();
     render(<TestRigEditorDialog open onClose={close}/>);

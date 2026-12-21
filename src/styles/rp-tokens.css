@@ -1,45 +1,92 @@
 /* RUSHplify design tokens.
-   Surfaces, type and highlight follow NAMplify (flat metal greys, monospace, one red highlight).
+   V2 (2026-12-20): grey UI, colour only for sound (block + LED colours), one red action colour.
+   Monospace throughout (brand). Surfaces, not frames.
    Block category colours follow HeadRush (domain/block-categories.ts).
    RUSHplify has one colour mode (grey). The older workspace variables below are remapped so those
    workspaces pick up the flat look before they are rebuilt room by room. */
 
 :root {
-  --rp-m0: #0d0d0d;
-  --rp-m1: #121212;
-  --rp-m2: #1a1a1a;
-  --rp-m3: #1e1e1e;
-  --rp-m4: #2a2a2a;
-  --rp-m5: #333333;
-  --rp-well: #0c0c0c;
-  --rp-well-edge: #2d2d2d;
-  --rp-ink: #e8e8e8;
-  --rp-dim: #a3a3a3;
-  --rp-far: #858585;
+  --rp-m0: #0d0e10;
+  --rp-m1: #141618;
+  --rp-m2: #16181b;
+  --rp-m3: #1e2024;
+  --rp-m4: #202226;
+  --rp-m5: #2d3138;
+  --rp-well: #101214;
+  --rp-well-edge: #2d2f34;
+  /* text greys, four steps only: ink (values, names) · text-2 (secondary) · label (captions) · label-dim (disabled).
+     The older names below point at these. */
+  --rp-ink: #e2e5e9;
+  --rp-dim: var(--rp-text-2);
+  --rp-far: var(--rp-label);
+  --rp-faint: var(--rp-label-dim);
   --rp-off: #4c4c4c;
   --rp-hl: #d0423a;
   --rp-hl-ink: #ec6a61;
-  /* Turquoise accent, used sparingly: selection and focus only (active room/section, focus ring,
-     selected chain block). Never for surfaces, borders at rest, text blocks or gradients. */
-  --rp-acc: #4fc8d2;
-  --rp-acc-rgb: 79, 200, 210;
+  /* Selection and focus: neutral light grey (V2 drops the turquoise accent; colour means sound). */
+  --rp-acc: #e4e4e4;
+  --rp-acc-rgb: 228, 228, 228;
   --rp-ok: #4caf6d;
   --rp-warn: #d9a520;
   /* NAMplify parts (theme.css): card shell, wells, raised parts, screen, highlight fill */
-  --rp-shell-top: #232323;
-  --rp-shell-bot: #1b1b1b;
+  --rp-shell-top: #191b1e;
+  --rp-shell-bot: #191b1e;
   --rp-edge: #2f2f2f;
   --rp-edge-off: #272727;
   /* One font for all text fields (search, name fields, well selects) */
-  --rp-field-font: 600 12px/1.2 var(--rp-font);
+  --rp-field-font: 400 11px/1.5 var(--rp-font);
   /* RIG zones (chain, card, footswitch bar) */
-  --rp-zone-gap: 8px;
-  --rp-zone-radius: 10px;
-  --rp-zone-edge: #262626;
-  --rp-well-bg: linear-gradient(180deg, #141414, #1d1d1d);
-  --rp-well-shadow: inset 0 1px 0 rgba(0,0,0,.55), inset 0 -1px 0 #414141;
-  --rp-raise-bg: linear-gradient(180deg, #2f2f2f, #242424);
-  --rp-raise-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 -1px 0 rgba(0,0,0,.4) inset, 0 1px 3px rgba(0,0,0,.4);
+  --rp-zone-gap: 10px;
+  --rp-zone-radius: 3px;
+  --rp-zone-edge: transparent;
+  /* V2 depth: shadows instead of outlines */
+  --rp-depth: 0 3px 10px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.03);
+  /* V3: panels sit on the app, wells sink into panels, raised parts sit on wells. */
+  --rp-raised: #202226;
+  --rp-raised-hover: #25282d;
+  --rp-raised-shadow: 0 1px 4px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.04);
+  --rp-well-radius: 3px;
+  /* one corner for every control, tile, tab and card (the TAIL undo/redo buttons, NEW, SAVE) */
+  --rp-radius-ui: 3px;
+  /* dark ink on a coloured chain tile */
+  --rp-tile-ink-dark: #141517;
+  --rp-inset: inset 0 2px 5px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.02);
+  --rp-tab-back: #191c20;
+  /* Reference mockup (docs/design-v2/rushplify_pedal_editor.html): text greys, folder tabs, insets */
+  --rp-label: #868c95;
+  --rp-label-dim: #5c616a;
+  --rp-text-2: #a9aeb7;
+  --rp-tile-ink: var(--rp-ink);
+  --rp-ink-2: var(--rp-ink);
+  --rp-eq-zero: #25282c;
+  --rp-label-3: var(--rp-label);
+  --rp-label-4: var(--rp-label-dim);
+  --rp-label-5: var(--rp-text-2);
+  --rp-field: #191b1e;
+  --rp-folder-edge: #262930;
+  --rp-folder-back: linear-gradient(180deg, #25282e 0%, #191c20 65%, #111316 100%);
+  --rp-folder-back-hover: linear-gradient(180deg, #2c3037 0%, #1f2227 65%, #14161a 100%);
+  --rp-hl-hover: #df4d45;
+  --rp-hl-glow: 0 2px 8px rgba(208, 66, 58, .28);
+  --rp-led-green: #3eb86c;
+  --rp-brand-ink: #f0f1f3;
+  --rp-text-3: var(--rp-label);
+  --rp-tile-num: var(--rp-label);
+  --rp-empty-ink: #454a52;
+  --rp-divider: #24272c;
+  --rp-folder-ink: var(--rp-label);
+  --rp-folder-ink-hover: #c7cbd3;
+  --rp-folder-line: #0c0d0f;
+  --rp-model-sub: var(--rp-label);
+  --rp-seg-on: #2a2d32;
+  --rp-led-off: #131518;
+  --rp-light-off: #121315;
+  --rp-stomp-shadow: 0 2px 6px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.04);
+  --rp-ring: inset 0 0 0 1.5px var(--rp-hl);
+  --rp-well-bg: #101214;
+  --rp-well-shadow: inset 0 2px 5px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.02);
+  --rp-raise-bg: #202226;
+  --rp-raise-shadow: 0 1px 4px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.04);
   --rp-screen-top: #050708;
   --rp-screen-bot: #0d1012;
   --rp-screen-edge: #3c4145;
@@ -48,7 +95,7 @@
   --rp-screen-dim: #6a6e71;
   --rp-screen-arrow: #8e9296;
   --rp-switch-edge: #3b3b3b;
-  --rp-stroke: #333333;
+  --rp-stroke: #2d3138;
   --rp-stroke-bright: #4a4a4a;
   --rp-tint-1: rgba(255,255,255,.04);
   --rp-tint-2: rgba(255,255,255,.07);
@@ -57,7 +104,9 @@
   --rp-hl-fill: linear-gradient(180deg, #d0423a, #a8342d);
   --rp-ease: cubic-bezier(.2, .8, .25, 1);
   --rp-font: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --rp-radius: 7px;
+  /* Values and pedal-style displays (rig/scene display, screens, BPM, numbers) */
+  --rp-font-value: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --rp-radius: var(--rp-radius-ui);
 
   /* HeadRush block categories */
   --rp-c-input: #62e6f2;
@@ -117,7 +166,7 @@
 :root body,
 :root :is(button, input, select, textarea) {
   font-family: var(--rp-font);
-  letter-spacing: .02em;
+  letter-spacing: normal;
 }
 
 :root body { background: var(--rp-m1); }
@@ -138,3 +187,7 @@
 
 :root ::selection { background: rgba(208, 66, 58, .35); }
 :root ::-webkit-scrollbar-thumb { background: var(--rp-m4); }
+
+/* No text selection in the app, only in text fields */
+html, body { -webkit-user-select: none; user-select: none; }
+input, textarea, select, [contenteditable]:not([contenteditable="false"]) { -webkit-user-select: text; user-select: text; }

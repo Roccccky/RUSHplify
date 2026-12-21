@@ -25,6 +25,28 @@ describe("footswitch press from the app", () => {
     expect(back).toHaveBeenCalledWith(MIX, { ParaXFade: 0 });
   });
 
+  it("second press on the playing two-state scene flips its state; another scene is selected", async () => {
+    vi.spyOn(deviceApi, "isNative").mockReturnValue(true);
+    const toggle = vi.spyOn(deviceApi, "toggleSceneState").mockResolvedValue(null);
+    pedal({});
+    const fs = { ModeNew6: 2, SceneActive6: true, LastScene: 5, SceneNumberOfStates6: 2, ModeNew5: 2, SceneNumberOfStates5: 2 };
+    const live = switchPress(fs, 6, []);
+    expect(live.on).toBe(true);
+    await live.press?.();
+    expect(toggle).toHaveBeenCalledWith(5);
+    const select = vi.fn(async () => true); useAppStore.setState({ selectScene: select } as never);
+    await switchPress(fs, 5, []).press?.();
+    expect(select).toHaveBeenCalledWith(4);
+    expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggleSceneState writes SceneActive false on the playing scene", async () => {
+    vi.spyOn(deviceApi, "isNative").mockReturnValue(true);
+    const write = pedal({});
+    await deviceApi.toggleSceneState(5);
+    expect(write).toHaveBeenCalledWith("/Evil/Engine/FootSwitch", { SceneActive6: false });
+  });
+
   it("doubling switch toggles the chain's doubling", async () => {
     const write = pedal({ [CHAIN]: { DoubleSwitch: false } });
     const press = switchPress({ Module2: "Signal Chain", Operation2: "Doubling: A <Switch> B", ModeNew2: 0 }, 2, []);

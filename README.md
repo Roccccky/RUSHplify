@@ -16,35 +16,39 @@ next to the chain. Pick a NAM capture, hear it through the pedal, keep it or mov
 
 ## Download
 
-Current version: **0.1.0-beta.2**. All versions are on the [Releases](https://github.com/Roccccky/rushplify/releases) page.
+Current version: **0.1.0-beta.3**. All versions are on the [Releases](https://github.com/Roccccky/rushplify/releases) page.
 
 | System | Download |
 | --- | --- |
-| macOS, Apple Silicon (M1 and newer) | [.dmg](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_darwin_aarch64.dmg) |
-| macOS, Intel | [.dmg](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_darwin_x64.dmg) |
-| Windows 10/11 | [Installer (.exe)](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_windows_x64_setup.exe) or [.msi](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_windows_x64.msi) |
-| Linux | [.AppImage](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_linux_amd64.AppImage), [.deb](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_linux_amd64.deb) or [.rpm](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/RUSHplify_0.1.0_linux_x86_64.rpm) |
+| macOS, Apple Silicon (M1 and newer) | [.dmg](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_darwin_aarch64.dmg) |
+| macOS, Intel | [.dmg](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_darwin_x64.dmg) |
+| Windows 10/11 | [Installer (.exe)](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_windows_x64_setup.exe) or [.msi](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_windows_x64.msi) |
+| Linux | [.AppImage](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_linux_amd64.AppImage), [.deb](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_linux_amd64.deb) or [.rpm](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/RUSHplify_0.1.0_linux_x86_64.rpm) |
 
 The beta builds are not signed yet:
 
 - **macOS**: right-click the app → **Open** → **Open** the first time. If macOS says the app is damaged,
   run `xattr -dr com.apple.quarantine /Applications/RUSHplify.app` once.
 - **Windows**: SmartScreen shows "Windows protected your PC". Click **More info** → **Run anyway**.
-- Checksums: [SHA256SUMS.txt](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.2/SHA256SUMS.txt).
+- Checksums: [SHA256SUMS.txt](https://github.com/Roccccky/rushplify/releases/download/v0.1.0-beta.3/SHA256SUMS.txt).
 
 ## What it does
 
 **RIG** – the signal chain as on the pedal: 14 slots, all routings, scenes A–F, footswitches in bank A
 and B, expression. Click a block for its card, drag it anywhere in the chain, drop it on the trash to
-remove it. The block browser on the right lists every model with what it was designed after.
+remove it. A new block lands where it belongs in the chain (drives before the amp, delay and reverb at
+the end). The footer stomps switch on the first click. The block browser on the right lists every model
+with what it was designed after.
 
 ![Dragging blocks between slots](docs/media/anim-drag.png)
 
 **TONES** – hear it before you keep it. Browse, search and filter TONE3000 captures, preview one
 through the pedal on the fly, and store it on the pedal when it's the one. Favourites and variants
-included. The **CLOUD** tab does the same for HeadRush Cloud.
+included. In a rig without a NAM block, RUSHplify offers the slot where an amp belongs; a bare amp
+capture brings the matching cab IR along. The **CLOUD** tab does the same for HeadRush Cloud and
+uploads your own rigs.
 
-![Browsing TONE3000 captures and previewing one through the pedal](docs/media/anim-tones.png)
+![Picking a TONE3000 capture in a new rig and adding it to the chain](docs/media/anim-tones.png)
 
 **Blocks and presets** – every block one click away. Step through categories, models and presets the
 way you would on the pedal, always the shortest way.
@@ -55,8 +59,8 @@ way you would on the pedal, always the shortest way.
 
 <img src="docs/media/save-colour.png" alt="Save dialog with rig colours and setlist" width="420">
 
-**LIBRARY** – browse the factory rigs and your own, sort setlists by A–Z, colour or BPM, and manage
-the NAM and IR files on the pedal and your restore points.
+**LIBRARY** – browse the factory rigs and your own, drag rigs into setlists, sort them by A–Z, colour
+or BPM, and manage the NAM and IR files on the pedal and your restore points.
 
 ![Setlist with its rigs and the full rig list](docs/media/library.png)
 

@@ -208,16 +208,13 @@ describe("RUSHplify application integration", () => {
     expect(useAppStore.getState().page).toBe("editor");
   });
 
-  it("steps rigs and scenes from the header displays in the demo session", async () => {
+  it("steps rigs from the header display in the demo session", async () => {
     render(<App/>);
     const rig = screen.getByRole("group", { name: "Rig" });
     expect(within(rig).getByRole("button", { name: new RegExp(`Rig: 001 ${demoRigs[0].name}`) })).toBeInTheDocument();
     fireEvent.click(within(rig).getByRole("button", { name: "Next rig" }));
     expect(useAppStore.getState().selectedRigId).toBe(demoRigs[1].id);
-    const scene = screen.getByRole("group", { name: "Scene" });
-    fireEvent.click(within(scene).getByRole("button", { name: "Next scene" }));
-    await waitFor(() => expect(useAppStore.getState().demoScene).toBe(2));
-    expect(within(scene).getByRole("button", { name: /Scene: SCENE B/ })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Scene" })).toBeNull();
   });
 
   it("starts with immediate writes and no welcome dialog", async () => {

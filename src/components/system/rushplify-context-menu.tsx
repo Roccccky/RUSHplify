@@ -167,7 +167,7 @@ export function buildRushplifyMenu(target: HTMLElement, state: StoreState): Menu
       ] : [
         { id: "block-edit", label: "Edit block", icon: SlidersHorizontal, disabled: !block, action: () => { state.selectBlock(blockId); state.setPage("editor"); } },
         { id: "block-toggle", label: block?.enabled ? "Bypass block" : "Enable block", icon: CirclePower, disabled: !block, action: () => state.toggleBlock(blockId) },
-        { id: "block-remove", label: "Remove block", icon: Trash2, danger: true, dividerBefore: true, disabled: !block, action: async () => { if (window.confirm(`Remove “${block?.name}” from this rig?`)) await state.removeBlock(blockId); } },
+        { id: "block-remove", label: "Remove block", icon: Trash2, danger: true, dividerBefore: true, disabled: !block, action: async () => { await state.removeBlock(blockId); } },
         ...globalItems(state, true).map((item, index) => ({ ...item, dividerBefore: index === 0 || item.dividerBefore })),
       ],
     };
@@ -207,7 +207,7 @@ export function buildRushplifyMenu(target: HTMLElement, state: StoreState): Menu
       items: button ? [
         { id: "stage-trigger", label: "Trigger control", detail: "Same action as a stage tap", icon: RadioTower, disabled: Boolean(contextual?.getAttribute("aria-disabled") === "true"), action: () => triggerStageControl(state, button) },
         { id: "stage-copy-midi", label: "Copy MIDI mapping", detail: `Channel ${button.midi.channel} · value ${button.midi.value}`, icon: Clipboard, action: () => clipboardWrite(`${button.midi.type.toUpperCase()} ${button.midi.number} · CH ${button.midi.channel} · VALUE ${button.midi.value}`) },
-        { id: "stage-remove", label: "Remove from stage", disabled: state.liveLayout.locked, icon: Trash2, danger: true, dividerBefore: true, action: () => { if (window.confirm(`Remove “${button.label}” from this stage?`)) state.removeLiveButton(button.id); } },
+        { id: "stage-remove", label: "Remove from stage", disabled: state.liveLayout.locked, icon: Trash2, danger: true, dividerBefore: true, action: () => state.removeLiveButton(button.id) },
         { id: "stage", label: "Open Stage", icon: RadioTower, dividerBefore: true, action: () => state.setPage("live") },
         ...globalItems(state, true).map((item, itemIndex) => ({ ...item, dividerBefore: itemIndex === 0 || item.dividerBefore })),
       ] : [
@@ -281,8 +281,10 @@ export function RushplifyContextMenu() {
 
   useEffect(() => {
     const open = (event: MouseEvent) => {
-      event.preventDefault();
       const target = event.target instanceof HTMLElement ? event.target : document.body;
+      // Elements with their own right-click action (footswitch tiles open their card) keep it.
+      if (target.closest("[data-own-context-menu]")) return;
+      event.preventDefault();
       // Only navigation presentation/actions use the shell's effective state;
       // device and workspace commands retain the current application state.
       const model = buildRushplifyMenu(target, {

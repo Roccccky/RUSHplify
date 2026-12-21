@@ -18,10 +18,11 @@ import { equalDeviceValue, mergeReflectedTree } from "../services/reflected-tree
 import { buildTestRigDevicePlan, testRigBlockProperties, testRigModulePath, testRigNamFileBindings, testRigPlanMismatches, type TestRigDevicePlan } from "../domain/tone-audition-chain";
 import { deviceErrorDetail, deviceErrorMessage } from "../services/device-errors";
 import { saveTone3000Source } from "../services/tone3000-save";
-import { isNamBlock, isNamModule, namModules, namParameterValue, selectPreferredNamModel } from "../domain/nam";
+import { isNamBlock, isNamModule, namModules, namParameterValue, parseNamModule, selectPreferredNamModel } from "../domain/nam";
 import { BLOCK_CATEGORY_COLORS } from "../domain/block-categories";
 import { captureRole, localCaptureRole, nextCabIr, type CaptureRole } from "../domain/cab-match";
-import { DEMO_BLOCK_TYPES, blockChoicesFromModuleTypes, chainSlots } from "../rig/block-catalogue";
+import { DEMO_BLOCK_TYPES, blockChoicesFromModuleTypes, chainSlots, type BlockChoice } from "../rig/block-catalogue";
+import { chainPlacement } from "../domain/chain-order";
 import { ROUTING_NAMES } from "../rig/chain-layout";
 
 interface Preferences {
@@ -238,6 +239,16 @@ export function appendRigToHeadRushSetlist(
   rigName: string,
   songId = headRushDocumentId(),
 ): HeadRushSetlistDocument {
+  return appendRigsToHeadRushSetlist(value, setlistId, setlistName, [{ rigId, rigName, songId }]);
+}
+
+/** Same as appendRigToHeadRushSetlist, for several rigs at once (one save on the pedal). */
+export function appendRigsToHeadRushSetlist(
+  value: unknown,
+  setlistId: string,
+  setlistName: string,
+  rigs: Array<{ rigId: string; rigName: string; songId?: string }>,
+): HeadRushSetlistDocument {
   const context = setlistName.trim() || setlistId;
   let parsed: unknown;
   try { parsed = typeof value === "string" ? JSON.parse(value) as unknown : value; }
@@ -253,7 +264,7 @@ export function appendRigToHeadRushSetlist(
   if (typeof detail.readonly !== "boolean") invalid("missing read-only state");
   if (typeof detail.version !== "string") invalid("missing version");
   const documentName = typeof detail.name === "string" && detail.name ? detail.name : setlistName.trim();
-  if (detail.readonly) throw new Error(`“${documentName || context}” is read-only on the HeadRush. The saved rig was not added to it.`);
+  if (detail.readonly) throw new Error(`“${documentName || context}” is read-only on the HeadRush. ${rigs.length === 1 ? "The rig was" : "The rigs were"} not added to it.`);
 
   if ("songs" in detail) {
     if (!Array.isArray(detail.songs)) invalid("songs was not a list");
@@ -285,7 +296,7 @@ export function appendRigToHeadRushSetlist(
         empty_song: false,
       }));
     }
-    data.push({ song_id: songId, song_name: rigName, rig_id: rigId, rig_name: rigName, empty_song: false });
+    for (const rig of rigs) data.push({ song_id: rig.songId ?? headRushDocumentId(), song_name: rig.rigName, rig_id: rig.rigId, rig_name: rig.rigName, empty_song: false });
     return { id: setlistId, name: documentName, data };
   }
 
@@ -297,7 +308,7 @@ export function appendRigToHeadRushSetlist(
   const rigIds = hasRigs ? detail.rigs as string[] : [];
   const rigNames = hasRigNames ? detail.rig_names as string[] : [];
   if (rigIds.length !== rigNames.length) invalid("rig IDs and names had different lengths");
-  const nextRigIds = [...rigIds, rigId];
+  const nextRigIds = [...rigIds, ...rigs.map((rig) => rig.rigId)];
   return { id: setlistId, name: documentName, data: nextRigIds.map((id, order) => ({ id, order })) };
 }
 
@@ -579,10 +590,14 @@ export interface AppState {
   /** SAVE: stores the loaded rig on the pedal. A never-stored rig asks for a name first (or takes `name`). */
   /** Saves the loaded rig; `colour` (HeadRush rig colour index) is written first when given. */
   /** Saves the loaded rig; with `setlistId` it also goes to the end of that setlist (unless it is there already). */
-  saveCurrentRig: (name?: string, colour?: number, setlistId?: string) => Promise<void>;
+  /** SAVE. A stored rig is overwritten; a `name` that differs renames it in the same step. `asNew` stores a copy under `name`. */
+  saveCurrentRig: (name?: string, colour?: number, setlistId?: string, options?: { asNew?: boolean }) => Promise<void>;
   createRig: (name?: string) => Promise<void>;
   renameRig: (id: string, name: string) => Promise<void>;
   deleteRig: (id: string) => Promise<void>;
+  /** Rig colour (HeadRush index 1–9) of any rig. The pedal sets it only on the loaded rig: another rig is loaded,
+   *  coloured, stored, and the loaded one comes back. Refused while the loaded rig has unsaved changes. */
+  setRigColour: (id: string, colour: number) => Promise<void>;
   duplicateRig: (name: string) => Promise<void>;
   toggleFavoriteRig: (id: string) => void;
   selectBlock: (id: string | null) => void;
@@ -605,8 +620,17 @@ export interface AppState {
   createSetlist: (name: string) => Promise<void>;
   renameSetlist: (id: string, name: string) => Promise<void>;
   deleteSetlist: (id: string) => Promise<void>;
+  /** Make a setlist the active one on the pedal (its rig list on the pedal screen). */
+  loadSetlistOnPedal: (id: string) => Promise<void>;
   addRigToSetlist: (rigId: string) => void;
   removeSetlistItem: (itemId: string) => void;
+  /** Selected setlist: move these rows so they stand together before row `index` (index = length → end). */
+  placeSetlistItems: (itemIds: string[], index: number) => void;
+  /** Selected setlist: insert rigs before row `index` (not saved yet). */
+  insertRigsInSetlist: (rigIds: string[], index: number) => void;
+  /** Another setlist: append rigs it does not hold yet and save it on the pedal. With `moveItemIds` the rows
+   *  also leave the selected setlist, which is then saved too. → number of rigs added. */
+  sendRigsToSetlist: (targetId: string, rigIds: string[], moveItemIds?: string[]) => Promise<number>;
   selectLiveStage: (id: string) => void;
   createLiveStage: (name?: string) => void;
   duplicateLiveStage: () => void;
@@ -666,6 +690,12 @@ export interface AppState {
   loadLocalCapture: (blockId: string, path: string, lane?: "" | "2") => Promise<void>;
   /** Loads a TONE3000 capture into a NAM block of the current rig; amp → matching cab IR, full rig → cab off. */
   loadToneIntoSlot: (blockId: string, tone: CloudTone, modelId?: string | null) => Promise<void>;
+  /** A rig without a NAM block: puts a free NAM host into the chain where an amp belongs, then loads the
+   *  capture into it (the cab follows as with loadToneIntoSlot). */
+  addToneToChain: (tone: CloudTone, modelId?: string | null) => Promise<void>;
+  /** Adds a block where it belongs in the chain order (chainPlacement), moving the blocks behind it one slot
+   *  back when there is no gap. Returns the slot, or null when the chain is full. */
+  placeBlock: (choice: BlockChoice) => Promise<number | null>;
   loadIrIntoSlot: (blockId: string, path: string) => Promise<void>;
   /** Turns preview captures of the current rig into regular files so the saved rig keeps them. */
   keepSlotCaptures: () => Promise<void>;
@@ -827,12 +857,13 @@ async function followCab(get: () => AppState, set: StoreSet, blockId: string, ro
   const enable = role === "amp";
   let cabs = after();
   if (enable && !cabs.length) {
-    const used = new Set(rigNow().blocks.filter((item) => !item.empty).map((item) => item.slot));
-    const slot = Array.from({ length: 13 - block.slot }, (_, index) => block.slot + 1 + index).find((candidate) => candidate <= 13 && !used.has(candidate));
     const reflected = (get().liveSubtree?.["/Evil/API/Blocks"]?.value?.ModuleTypes ?? []) as unknown[];
     const choice = blockChoicesFromModuleTypes(reflected.length || native ? reflected : DEMO_BLOCK_TYPES).find((item) => item.category === "ir");
-    if (slot !== undefined && choice) {
+    const place = choice ? chainPlacement(rigNow().blocks, choice, block.slot) : null;
+    const slot = place?.slot ?? null;
+    if (place && slot !== null && choice) {
       const selected = get().selectedBlockId;
+      for (const [from, to] of place.moves) await get().moveBlock(from, to);
       await get().addBlock({ ...choice, id: `slot-${slot + 1}`, slot, enabled: true, empty: false, parameters: [] });
       if (native && get().device) await get().refreshPage("editor", "manual");
       set({ selectedBlockId: selected });
@@ -855,6 +886,19 @@ async function followCab(get: () => AppState, set: StoreSet, blockId: string, ro
   patchRigEverywhere(set, rigNow().id, (target) => ({ ...target, blocks: target.blocks.map((item) => !ids.has(item.id) ? item
     : { ...item, enabled: enable, ...(cab && item.id === ir?.id ? { presetName: cab.split("/").at(-1)?.replace(/\.wav$/i, "") } : {}) }) }));
   return cab;
+}
+
+/** Where a new NAM host would go in the current chain: the first host not in use, in the slot where an amp
+ *  belongs (logicalSlot). Null when the chain is full or both hosts are taken. */
+export function namPlacement(state: AppState): { slot: number; moves: Array<[number, number]>; choice: BlockChoice } | null {
+  const rig = state.liveSnapshot?.rig ?? currentRig(state);
+  if (!rig) return null;
+  const reflected = (state.liveSubtree?.["/Evil/API/Blocks"]?.value?.ModuleTypes ?? []) as unknown[];
+  const used = new Set(rig.blocks.filter((item) => !item.empty && isNamBlock(item)).map((item) => parseNamModule(item.model)?.instance ?? parseNamModule(item.name)?.instance));
+  const choice = blockChoicesFromModuleTypes(reflected.length || deviceApi.isNative() ? reflected : DEMO_BLOCK_TYPES)
+    .find((item) => isNamModule(item.name) && !used.has(parseNamModule(item.name)?.instance));
+  const place = choice ? chainPlacement(rig.blocks, choice) : null;
+  return choice && place ? { ...place, choice } : null;
 }
 
 const SAVE_DIALOG = "/Evil/API/RigSaveDialog";
@@ -1685,6 +1729,13 @@ async function addSavedRigToSetlist(get: () => AppState, set: (partial: (state: 
   }
 }
 
+/** A refresh keeps the setlist the user is looking at; the pedal's loaded one only when none is chosen
+ *  or the chosen one is gone. */
+export function keptSetlistId(selected: string, setlists: Array<{ id: string }>, loaded: string): string {
+  if (selected && setlists.some((list) => list.id === selected)) return selected;
+  return loaded || setlists[0]?.id || "";
+}
+
 /** Whether a setlist document from the pedal (flat or with songs) already names a rig. */
 export function setlistNamesRig(value: unknown, rigId: string): boolean {
   let detail: unknown = value;
@@ -1884,7 +1935,7 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
         selectedBlockId: state.selectedBlockId && snapshot.rig.blocks.some((block) => block.id === state.selectedBlockId)
           ? state.selectedBlockId : snapshot.rig.blocks.find((block) => !block.empty)?.id ?? null,
         setlists: setlistRows,
-        selectedSetlistId: snapshot.loadedSetlistId || setlistRows[0]?.id || "",
+        selectedSetlistId: keptSetlistId(state.selectedSetlistId, setlistRows, snapshot.loadedSetlistId),
       }));
       if (snapshot.loadedSetlistId) {
         try {
@@ -1945,7 +1996,7 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
           })],
           selectedRigId: snapshot.rig.id,
           setlists: snapshot.setlists.map((list) => state.setlists.find((item) => item.id === list.id) ?? { id: list.id, name: list.name, items: Array.from({ length: list.count }, (_, index) => ({ id: `${list.id}-${index}`, rigId: "", title: `Rig ${index + 1}` })) }),
-          selectedSetlistId: snapshot.loadedSetlistId || state.selectedSetlistId,
+          selectedSetlistId: keptSetlistId(state.selectedSetlistId, snapshot.setlists, snapshot.loadedSetlistId),
         }));
       } catch (error) {
         consecutiveSyncFailures += 1;
@@ -2109,11 +2160,12 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     await get().refreshFull("manual");
     get().addDiagnostic({ level: "success", source: "Rig Editor", message: `Loaded ${get().liveSnapshot?.rig.name ?? "rig"}` });
   },
-  saveCurrentRig: async (name, colour, setlistId) => {
-    const then = get().rigNaming?.then; const asNew = get().rigNaming?.asNew === true;
+  saveCurrentRig: async (name, colour, setlistId, options) => {
+    const then = get().rigNaming?.then; const asNew = get().rigNaming?.asNew === true || options?.asNew === true;
     const rigName = sanitizeHeadRushRigName(name ?? "");
     // The pedal answers `saveRig` with true for a rig that was never stored but writes nothing: it needs a name.
     if ((unsavedNewRig(get()) || asNew) && !rigName) { set({ rigNaming: asNew ? { then, asNew } : { then } }); return; }
+    let renamed = false;
     try {
       await get().keepSlotCaptures();
       // Never store a rig that plays a file from the pedal's preview folder: the pedal overwrites those.
@@ -2125,6 +2177,11 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
         const rigId = get().selectedRigId;
         set((state) => ({ rigs: state.rigs.map((rig) => rig.id === rigId ? { ...rig, color: colorForIndex(colour) } : rig) }));
       }
+      // Overwrite with a new name: rename the loaded rig, then store it (one rig, no copy).
+      const currentName = get().liveSnapshot?.rig.name ?? get().rigs.find((rig) => rig.id === get().selectedRigId)?.name ?? "";
+      const renaming = renamed = Boolean(rigName) && !asNew && then?.kind !== "pedal" && !unsavedNewRig(get()) && rigName !== currentName;
+      if (renaming && deviceApi.isNative()) await deviceApi.callMethod("/Evil/API/Rigs", "renameLoadedRig", [rigName]);
+      if (renaming && !deviceApi.isNative()) { const rigId = get().selectedRigId; set((state) => ({ rigs: state.rigs.map((rig) => rig.id === rigId ? { ...rig, name: rigName } : rig) })); }
       const response = then?.kind === "pedal" ? await deviceApi.callMethod(SAVE_DIALOG, "saveRigAs", [rigName])
         : unsavedNewRig(get()) || asNew ? await deviceApi.callMethod("/Evil/API/Rigs", "saveRigAs", [rigName, -1])
         : await deviceApi.callMethod("/Evil/API/Rigs", "saveRig", []);
@@ -2135,9 +2192,9 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     }
     set({ rigNaming: null });
     const listed = setlistId ? await addSavedRigToSetlist(get, set, setlistId, rigName) : false;
-    if (then?.kind === "pedal" || listed) await get().refreshFull("manual");
+    if (then?.kind === "pedal" || listed || (renamed && deviceApi.isNative())) await get().refreshFull("manual");
     if (then?.kind === "pedal") return;
-    if (!listed) await get().refreshPage("editor", "manual");
+    if (!listed && !renamed) await get().refreshPage("editor", "manual");
     get().addDiagnostic({ level: "success", source: "Rig Editor", message: `Saved ${rigName || get().liveSnapshot?.rig.name || "rig"}` });
     if (then?.kind === "load") await get().loadRig(then.rigId, then.srId, true);
     else if (then?.kind === "new") { set({ rigGuard: then }); await get().createRig(then.name); }
@@ -2179,9 +2236,39 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     else await get().createRig(guard.name);
   },
   renameRig: async (rigId, name) => {
-    if (!deviceApi.isNative()) { set((state) => ({ rigs: state.rigs.map((rig) => rig.id === rigId ? { ...rig, name: name.trim(), modified: "Just now" } : rig) })); return; }
+    // Setlist rows keep their titles across a refresh, so they take the new name here.
+    const retitle = () => set((state) => ({ setlists: state.setlists.map((list) => ({ ...list, items: list.items.map((item) => item.rigId === rigId ? { ...item, title: name.trim() } : item) })) }));
+    if (!deviceApi.isNative()) { set((state) => ({ rigs: state.rigs.map((rig) => rig.id === rigId ? { ...rig, name: name.trim(), modified: "Just now" } : rig) })); retitle(); return; }
     await deviceApi.callMethod("/Evil/API/Rigs", "renameRig", [rigId, name.trim()]);
+    retitle();
     await get().refreshFull("manual");
+  },
+  setRigColour: async (rigId, colour) => {
+    if (!deviceApi.isNative()) { set((state) => ({ rigs: state.rigs.map((rig) => rig.id === rigId ? { ...rig, color: colorForIndex(colour) } : rig) })); return; }
+    const live = get().liveSnapshot; const name = live?.rigLibrary.find((rig) => rig.id === rigId)?.name ?? "rig";
+    const loadedId = live?.rig.id ?? ""; const dirty = live?.rig.modified === "Unsaved changes" || loadedId === UNSAVED_RIG_ID;
+    const RIGS = "/Evil/API/Rigs";
+    try {
+      if (rigId === loadedId) {
+        await deviceApi.setProperties(RIGS, { loadedColor: colour });
+        // Unsaved edits are not stored behind the user's back: the colour goes with the next SAVE.
+        if (!dirty) await deviceApi.callMethod(RIGS, "saveRig", []);
+      } else {
+        if (dirty) throw new Error("The loaded rig has unsaved changes. Save or discard them first.");
+        const srIdOf = (id: string) => live?.rigLibrary.find((rig) => rig.id === id)?.srId ?? "";
+        await deviceApi.callMethod(RIGS, "loadRigConfirm", [rigId, srIdOf(rigId)]);
+        await auditionDelay(150);
+        await deviceApi.setProperties(RIGS, { loadedColor: colour });
+        await deviceApi.callMethod(RIGS, "saveRig", []);
+        if (loadedId) await deviceApi.callMethod(RIGS, "loadRigConfirm", [loadedId, srIdOf(loadedId)]);
+      }
+    } catch (error) {
+      get().addDiagnostic({ level: "warning", source: "Rigs", message: `Could not colour ${name}`, detail: deviceErrorDetail(error) });
+      await get().refreshFull("manual");
+      return;
+    }
+    await get().refreshFull("manual");
+    get().addDiagnostic({ level: "success", source: "Rigs", message: rigId === loadedId && dirty ? `Colour of ${name} is stored with the next SAVE` : `Coloured ${name}` });
   },
   deleteRig: async (rigId) => {
     if (get().preferences.autoBackup) await get().createSnapshot("Before deleting a rig");
@@ -2442,8 +2529,57 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     await deviceApi.callMethod("/Evil/API/Setlists", "deleteSetlist", [setlistId]);
     await get().refreshFull("manual");
   },
+  loadSetlistOnPedal: async (setlistId) => {
+    const name = get().setlists.find((list) => list.id === setlistId)?.name ?? "setlist";
+    if (!deviceApi.isNative()) { get().addDiagnostic({ level: "success", source: "Setlists", message: `Loaded ${name}` }); return; }
+    try {
+      const response = await deviceApi.callMethod("/Evil/API/Setlists", "loadSetlist", [setlistId, true]);
+      if ((response.body as { methodReturnValue?: unknown } | undefined)?.methodReturnValue === false) throw new Error("The pedal refused to load the setlist.");
+    } catch (error) { get().addDiagnostic({ level: "warning", source: "Setlists", message: `Could not load ${name}`, detail: deviceErrorDetail(error) }); return; }
+    await get().refreshFull("manual");
+    get().addDiagnostic({ level: "success", source: "Setlists", message: `Loaded ${name}` });
+  },
   addRigToSetlist: (rigId) => set((state) => ({ setlists: state.setlists.map((list) => list.id !== state.selectedSetlistId ? list : { ...list, items: [...list.items, { id: id(), rigId, title: state.rigs.find((rig) => rig.id === rigId)?.name ?? "Rig" }] }) })),
   removeSetlistItem: (itemId) => set((state) => ({ setlists: state.setlists.map((list) => list.id !== state.selectedSetlistId ? list : { ...list, items: list.items.filter((item) => item.id !== itemId) }) })),
+  placeSetlistItems: (itemIds, index) => set((state) => ({ setlists: state.setlists.map((list) => {
+    if (list.id !== state.selectedSetlistId) return list;
+    const moving = list.items.filter((item) => itemIds.includes(item.id));
+    if (!moving.length) return list;
+    const before = list.items.slice(0, index).filter((item) => !itemIds.includes(item.id)).length;
+    const rest = list.items.filter((item) => !itemIds.includes(item.id));
+    return { ...list, items: [...rest.slice(0, before), ...moving, ...rest.slice(before)] };
+  }) })),
+  insertRigsInSetlist: (rigIds, index) => set((state) => ({ setlists: state.setlists.map((list) => {
+    if (list.id !== state.selectedSetlistId) return list;
+    const rows = rigIds.map((rigId) => ({ id: id(), rigId, title: state.rigs.find((rig) => rig.id === rigId)?.name ?? "Rig" }));
+    return { ...list, items: [...list.items.slice(0, index), ...rows, ...list.items.slice(index)] };
+  }) })),
+  sendRigsToSetlist: async (targetId, rigIds, moveItemIds = []) => {
+    const target = get().setlists.find((list) => list.id === targetId);
+    if (!target || targetId === get().selectedSetlistId) return 0;
+    const nameOf = (rigId: string) => get().rigs.find((rig) => rig.id === rigId)?.name ?? get().setlists.flatMap((list) => list.items).find((item) => item.rigId === rigId)?.title ?? "Rig";
+    let fresh = [...new Set(rigIds.filter(Boolean))].filter((rigId) => !target.items.some((item) => item.rigId === rigId));
+    try {
+      if (deviceApi.isNative()) {
+        const detail = await deviceApi.getSetlist(target.id);
+        fresh = fresh.filter((rigId) => !setlistNamesRig(detail, rigId));
+        if (fresh.length) await deviceApi.saveSetlistDocument(appendRigsToHeadRushSetlist(detail, target.id, target.name, fresh.map((rigId) => ({ rigId, rigName: nameOf(rigId) }))));
+      }
+    } catch (error) {
+      get().addDiagnostic({ level: "warning", source: "Setlists", message: `Could not add to ${target.name}`, detail: deviceErrorDetail(error) });
+      return 0;
+    }
+    set((state) => ({ setlists: state.setlists.map((list) => list.id !== target.id ? list : { ...list, items: [...list.items, ...fresh.map((rigId) => ({ id: `${list.id}-${rigId}`, rigId, title: nameOf(rigId) }))] }) }));
+    const count = (n: number) => `${n} rig${n === 1 ? "" : "s"}`;
+    if (moveItemIds.length) {
+      set((state) => ({ setlists: state.setlists.map((list) => list.id !== state.selectedSetlistId ? list : { ...list, items: list.items.filter((item) => !moveItemIds.includes(item.id)) }) }));
+      await get().saveSelectedSetlist();
+      get().addDiagnostic({ level: "success", source: "Setlists", message: `Moved ${count(moveItemIds.length)} to ${target.name}` });
+    } else {
+      get().addDiagnostic({ level: "success", source: "Setlists", message: fresh.length ? `Added ${count(fresh.length)} to ${target.name}` : `Already in ${target.name}` });
+    }
+    return fresh.length;
+  },
 
   selectLiveStage: (stageId) => set((state) => {
     const stage = state.liveStages.find((candidate) => candidate.id === stageId);
@@ -3096,8 +3232,8 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     try {
       if (!get().toneModels[tone.id]?.length) await get().loadToneModels(tone, true);
       const listed = get().toneModels[tone.id] ?? [];
-      // Without a pedal the demo catalogue has no variants; one stand-in keeps the flow visible.
-      const models = listed.length || deviceApi.isNative() ? listed : [{ id: `${tone.id}-demo`, remoteId: 1, name: "Standard", architecture: "A2", url: "demo" }];
+      // Without a pedal the demo variants are names only (or there are none); stand-in details keep the flow visible.
+      const models = deviceApi.isNative() ? listed : (listed.length ? listed : [{ id: `${tone.id}-demo`, name: "Standard" }]).map((item) => ({ remoteId: 1, architecture: "A2", url: "demo", ...item }));
       const model = models.find((item) => item.id === (modelId ?? get().selectedToneModelId)) ?? selectPreferredNamModel(models, "nam2", undefined, null) ?? models[0];
       if (!model) throw new Error(get().toneModelError ?? "This TONE3000 tone has no Flex Prime-compatible model.");
       const name = tone3000ModelName(model, models.length > 1 ? `${tone.title} - ${model.name}` : tone.title);
@@ -3121,6 +3257,26 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
       const message = deviceErrorMessage(error);
       set({ slotBusy: false, slotError: message });
       get().addDiagnostic({ level: "error", source: "Tones", message: `Could not load ${tone.title}`, detail: message });
+    }
+  },
+  placeBlock: async (choice) => {
+    const place = chainPlacement((get().liveSnapshot?.rig ?? currentRig(get())).blocks, choice);
+    if (!place) return null;
+    for (const [from, to] of place.moves) await get().moveBlock(from, to);
+    await get().addBlock({ ...choice, id: `slot-${place.slot + 1}`, slot: place.slot, enabled: true, empty: false, parameters: [] });
+    return place.slot;
+  },
+  addToneToChain: async (tone, modelId) => {
+    const place = namPlacement(get());
+    if (!place) { set({ slotError: "The chain has no free slot or NAM host." }); return; }
+    set({ slotError: null });
+    try {
+      const slot = await get().placeBlock(place.choice);
+      if (slot !== null) await get().loadToneIntoSlot(`slot-${slot + 1}`, tone, modelId);
+    } catch (error) {
+      const message = deviceErrorMessage(error);
+      set({ slotBusy: false, slotError: message });
+      get().addDiagnostic({ level: "error", source: "Tones", message: `Could not add ${tone.title}`, detail: message });
     }
   },
   loadIrIntoSlot: async (blockId, path) => {

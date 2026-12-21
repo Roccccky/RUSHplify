@@ -57,10 +57,12 @@ export function Tabs<T extends string>({ value, onValueChange, items, className 
   return <TabsPrimitive.Root value={value} onValueChange={(next) => onValueChange(next as T)}><TabsPrimitive.List className={cn("tabs", className)}>{items.map((item) => <TabsPrimitive.Trigger className={cn(item.value === value && "active")} key={item.value} value={item.value}>{item.label}{item.count !== undefined && <span>{item.count}</span>}</TabsPrimitive.Trigger>)}</TabsPrimitive.List></TabsPrimitive.Root>;
 }
 
-export function Dialog({ open, onClose, title, description, children, footer, width = "520px" }: { open: boolean; onClose: () => void; title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode; width?: string }) {
-  return <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onClose()}><DialogPrimitive.Portal>
+/** Modal dialog. It opens inside the app root (not loose in <body>), so the RUSHplify skin reaches its contents. */
+export function Dialog({ open, onClose, title, description, children, footer, width = "520px", className }: { open: boolean; onClose: () => void; title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode; width?: string; className?: string }) {
+  const root = typeof document === "undefined" ? undefined : document.getElementById("root") ?? undefined;
+  return <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onClose()}><DialogPrimitive.Portal container={root}>
     <DialogPrimitive.Overlay className="dialog-backdrop" />
-    <DialogPrimitive.Content className="dialog" style={{ maxWidth: width }}>
+    <DialogPrimitive.Content className={cn("dialog", className)} style={{ maxWidth: width }}>
       <div className="dialog__header"><div><DialogPrimitive.Title asChild><h2>{title}</h2></DialogPrimitive.Title>{description && <DialogPrimitive.Description asChild><p>{description}</p></DialogPrimitive.Description>}</div><DialogPrimitive.Close asChild><IconButton label="Close"><X size={18} /></IconButton></DialogPrimitive.Close></div>
       <div className="dialog__body">{children}</div>{footer && <div className="dialog__footer">{footer}</div>}
     </DialogPrimitive.Content>

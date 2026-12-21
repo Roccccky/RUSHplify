@@ -6,8 +6,9 @@
 .app .drummer-phrase__lane i.disabled { opacity: 1; }
 
 /* Metadata uses the same readable secondary roles as the main app shell. */
-:root:not([data-theme="light"]) :is(.app, .dialog) :where(p, small) { color: var(--muted) !important; }
-:root:not([data-theme="light"]) :is(.app, .dialog) :is(.overview-slot > span, .live-metrics span, .tabs button > span, .block-node--empty > span) { color: var(--text-2) !important; }
+/* The header and the RIG room set their own text colours (reference mockup). */
+:root:not([data-theme="light"]) :is(.app, .dialog) :where(p, small):not(:where(.rp-top, .rp-rig) *) { color: var(--muted) !important; }
+:root:not([data-theme="light"]) :is(.app, .dialog) :is(.overview-slot > span, .live-metrics span, .tabs button > span, .block-node--empty:not(.rp-ptile) > span) { color: var(--text-2) !important; }
 :root:not([data-theme="light"]) .app :is(
   .visual-scene-slot__head > span, .scene-browser-strip__letter, .scene-hero-letter,
   .drummer-actions button > b, .stage-tabs button > span,

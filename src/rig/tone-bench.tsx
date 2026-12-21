@@ -1,10 +1,11 @@
+import { openCloudSignIn } from "../library/cloud-account";
 import { ArrowDown, ArrowUpDown, Cloud, Search, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CloudTone, RigBlock } from "../domain/types";
 import { toneProviderReadiness } from "../domain/tone-analysis";
 import { captureRole } from "../domain/cab-match";
+import { namPlacement, useAppStore } from "../stores/app-store";
 import { TONE3000_SORTS, sortToneRows, tone3000SortMode, type Tone3000Sort } from "../domain/tone-catalogue";
-import { useAppStore } from "../stores/app-store";
 import { DEFAULT_TONE3000_FILTERS, deviceApi, type Tone3000SearchFilters } from "../services/device-api";
 import { deviceErrorDetail } from "../services/device-errors";
 import { Segment } from "../components/rp/controls";
@@ -94,8 +95,9 @@ export type ToneBench = ReturnType<typeof useToneBench>;
 
 /** Centre card while TONES / CLOUD is open without a NAM slot selected: an info card of the selection (no
  *  display look, nothing to dial). A TONE3000 capture can be loaded into a NAM slot of the chain from here. */
-export function ToneCard({ bench, namSlots = [], onLoad }: { bench: ToneBench; namSlots?: RigBlock[]; onLoad?: (block: RigBlock) => void }) {
+export function ToneCard({ bench, namSlots = [], onLoad, onAdd }: { bench: ToneBench; namSlots?: RigBlock[]; onLoad?: (block: RigBlock) => void; onAdd?: (slot: number) => void }) {
   const store = useAppStore();
+  const place = namSlots.length === 0 ? namPlacement(store) : null;
   const { selected, model, models, source } = bench;
   // HeadRush Cloud items are rigs and clones, not TONE3000 gear categories.
   const cat = selected && source === "Tone3000" ? categoryOf(selected) : "all";
@@ -120,6 +122,10 @@ export function ToneCard({ bench, namSlots = [], onLoad }: { bench: ToneBench; n
     {selected && source === "Tone3000" && namSlots.length > 0 && <div className="rp-tone__load" role="group" aria-label="Load into NAM slot">
       {namSlots.map((block) => { const here = loadedIn(block); return <button key={block.id} type="button" className={cn("rp-btn", !here && "rp-btn--pri")} disabled={here || store.slotBusy} onClick={() => load(block)}>{here ? `IN SLOT ${block.slot + 1}` : `LOAD INTO SLOT ${block.slot + 1}`}</button>; })}
     </div>}
+    {/* No NAM block in the chain yet (a new rig): offer the slot where an amp belongs; the cab follows. */}
+    {selected && source === "Tone3000" && namSlots.length === 0 && place && <div className="rp-tone__load" role="group" aria-label="Add to the chain">
+      <button type="button" className="rp-btn rp-btn--pri" disabled={store.slotBusy} onClick={() => { onAdd?.(place.slot); void store.addToneToChain(selected, model?.id); }}>{`ADD TO SLOT ${place.slot + 1}`}</button>
+    </div>}
     {store.slotError && <p className="rp-pcard__error" role="status">{store.slotError}</p>}
   </Card>;
 }
@@ -134,7 +140,7 @@ export function ToneBrowser({ bench }: { bench: ToneBench }) {
   const signedOut = readiness.authenticated === false;
   const signIn = async () => {
     setLoginBusy(true);
-    try { await deviceApi.callMethod(source === "Tone3000" ? "/Evil/API/Tone3000" : "/Evil/Cloud/Master", source === "Tone3000" ? "startLogin" : "requestUserCodeForLogin"); await store.refreshPage("settings", "manual"); }
+    try { if (source === "Tone3000") await deviceApi.callMethod("/Evil/API/Tone3000", "startLogin"); else await openCloudSignIn(); await store.refreshPage("settings", "manual"); }
     catch (error) { store.addDiagnostic({ level: "warning", source: "Tones", message: `Could not start ${source} sign-in`, detail: deviceErrorDetail(error) }); }
     finally { setLoginBusy(false); }
   };

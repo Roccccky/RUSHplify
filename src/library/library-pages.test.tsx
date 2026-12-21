@@ -1,14 +1,15 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoRigs, demoSetlists } from "../data/demo-data";
 import { useAppStore } from "../stores/app-store";
 import { SetlistsPage } from "./library-pages";
+import { colorForIndex } from "../domain/headrush-reflection";
 
 beforeEach(() => {
   localStorage.clear();
   useAppStore.setState({ rigs: structuredClone(demoRigs), selectedRigId: demoRigs[0].id, setlists: structuredClone(demoSetlists), selectedSetlistId: demoSetlists[0].id, liveSnapshot: null });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); Reflect.deleteProperty(document, "elementFromPoint"); });
 
 const titles = () => within(screen.getByRole("region", { name: "Setlist" })).getAllByRole("listitem").map((row) => row.querySelector(".rp-lib__name")?.textContent);
 
@@ -108,7 +109,7 @@ describe("LIBRARY · SETLISTS rig column", () => {
     const remove = vi.spyOn(useAppStore.getState(), "deleteRig").mockResolvedValue();
     render(<SetlistsPage/>);
     const column = within(screen.getByRole("complementary", { name: "All rigs" }));
-    fireEvent.click(screen.getByRole("button", { name: "Rename Neon Boulevard" }));
+    fireEvent.click(column.getByRole("button", { name: "Rename Neon Boulevard" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Rig name" }), { target: { value: "Neon Avenue" } });
     await act(async () => fireEvent.keyDown(screen.getByRole("textbox", { name: "Rig name" }), { key: "Enter" }));
     expect(rename).toHaveBeenCalledWith("rig-1", "Neon Avenue");
@@ -131,5 +132,94 @@ describe("LIBRARY · SETLISTS rig column", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm: Delete Polar Clean" }));
     expect(remove).toHaveBeenCalledWith("rig-5");
     expect(prompt).not.toHaveBeenCalled();
+  });
+});
+
+describe("LIBRARY · SETLISTS drag and drop", () => {
+  const state = () => useAppStore.getState();
+  const items = (id: string) => state().setlists.find((list) => list.id === id)!.items.map((item) => item.title);
+  /** Drag from one element to another; elementFromPoint answers with the element under the given point. */
+  const dragTo = (from: Element, to: Element, alt = false) => {
+    const spot = new Map<number, Element>([[1, from], [50, to]]);
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: (_x: number, y: number) => spot.get(y) ?? null });
+    const pointer = (type: "pointerDown" | "pointerMove" | "pointerUp", node: Element | Window, clientY: number) => {
+      const event = createEvent[type](node, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { pointerId: { value: 1 }, button: { value: 0 }, clientX: { value: 10 }, clientY: { value: clientY }, altKey: { value: alt } });
+      fireEvent(node, event);
+    };
+    pointer("pointerDown", from, 1);
+    pointer("pointerMove", window, 50);
+    pointer("pointerUp", window, 50);
+  };
+  const setlistButton = (name: RegExp) => within(screen.getByRole("complementary", { name: "Setlists" })).getByRole("button", { name });
+  const row = (title: string) => within(screen.getByRole("region", { name: "Setlist" })).getByText(title).closest("li")!;
+
+  it("places picked rows together, inserts rigs at a position", () => {
+    state().placeSetlistItems(["si-4", "si-2"], 0);
+    expect(items("set-1")).toEqual(["Rust & Thunder", "Black Horizon", "Neon Boulevard", "Glass Cathedral"]);
+    state().placeSetlistItems(["si-2"], 4);
+    expect(items("set-1").at(-1)).toBe("Rust & Thunder");
+    state().insertRigsInSetlist(["rig-5"], 1);
+    expect(items("set-1")[1]).toBe("Polar Clean");
+  });
+
+  it("sends rigs to another setlist without doubles, and moves them out of this one", async () => {
+    const save = vi.spyOn(state(), "saveSelectedSetlist").mockResolvedValue();
+    expect(await state().sendRigsToSetlist("set-2", ["rig-5", "rig-1"])).toBe(1);
+    expect(items("set-2")).toEqual(["Velvet Static", "Polar Clean", "Neon Boulevard"]);
+    expect(save).not.toHaveBeenCalled();
+    await state().sendRigsToSetlist("set-2", ["rig-3"], ["si-2"]);
+    expect(items("set-2").at(-1)).toBe("Rust & Thunder");
+    expect(items("set-1")).not.toContain("Rust & Thunder");
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("drags a row onto another setlist (move), with ⌥ it stays here too", async () => {
+    vi.spyOn(state(), "saveSelectedSetlist").mockResolvedValue();
+    render(<SetlistsPage/>);
+    await act(async () => dragTo(row("Black Horizon"), setlistButton(/Practice/)));
+    expect(items("set-2").at(-1)).toBe("Black Horizon");
+    expect(titles()).not.toContain("Black Horizon");
+    await act(async () => dragTo(row("Glass Cathedral"), setlistButton(/Practice/), true));
+    expect(items("set-2").at(-1)).toBe("Glass Cathedral");
+    expect(titles()).toContain("Glass Cathedral");
+  });
+
+  it("picks rows with ⌘-click and drags them together; drags a rig from the right column into the setlist", async () => {
+    render(<SetlistsPage/>);
+    fireEvent.click(row("Neon Boulevard").querySelector(".rp-lib__name")!);
+    fireEvent.click(row("Glass Cathedral").querySelector(".rp-lib__name")!, { metaKey: true });
+    expect(row("Neon Boulevard")).toHaveClass("picked");
+    expect(row("Glass Cathedral")).toHaveClass("picked");
+    await act(async () => dragTo(row("Glass Cathedral"), row("Black Horizon")));
+    expect(titles()).toEqual(["Rust & Thunder", "Neon Boulevard", "Glass Cathedral", "Black Horizon"]);
+
+    const rigs = within(screen.getByRole("complementary", { name: "All rigs" }));
+    await act(async () => dragTo(rigs.getByRole("button", { name: "Add Polar Clean to setlist" }), row("Rust & Thunder")));
+    expect(titles()[0]).toBe("Polar Clean");
+    expect(screen.getByRole("button", { name: /SAVE/ })).toBeEnabled();
+  });
+});
+
+describe("LIBRARY · SETLISTS rows: name and colour in place", () => {
+  it("renames a rig from its setlist row (pencil or double-click) and picks its colour", async () => {
+    render(<SetlistsPage/>);
+    const setlist = within(screen.getByRole("region", { name: "Setlist" }));
+    fireEvent.click(setlist.getByRole("button", { name: "Rename Rust & Thunder" }));
+    const field = setlist.getByRole("textbox", { name: "Rig name" });
+    expect(field).toHaveValue("Rust & Thunder");
+    fireEvent.change(field, { target: { value: "Rust and Thunder" } });
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+    expect(titles()).toContain("Rust and Thunder");
+    expect(useAppStore.getState().rigs.find((rig) => rig.id === "rig-3")?.name).toBe("Rust and Thunder");
+
+    fireEvent.doubleClick(setlist.getByText("Glass Cathedral"));
+    expect(setlist.getByRole("textbox", { name: "Rig name" })).toHaveValue("Glass Cathedral");
+    fireEvent.keyDown(setlist.getByRole("textbox", { name: "Rig name" }), { key: "Escape" });
+
+    fireEvent.click(setlist.getByRole("button", { name: "Colour of Black Horizon" }));
+    await act(async () => fireEvent.click(screen.getByRole("radio", { name: "Orange · crunch" })));
+    expect(useAppStore.getState().rigs.find((rig) => rig.id === "rig-6")?.color).toBe(colorForIndex(4));
+    expect(screen.queryByRole("radiogroup", { name: "Rig colour" })).not.toBeInTheDocument();
   });
 });

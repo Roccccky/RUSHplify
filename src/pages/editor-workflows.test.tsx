@@ -105,7 +105,7 @@ describe("Rig Editor high-risk workflows", () => {
     fireEvent.change(within(presetPanel as HTMLElement).getByRole("combobox"), { target: { value: "Solo" } });
     await waitFor(() => expect(loadPreset).toHaveBeenCalledWith("b-drive", "Solo"));
     fireEvent.click(within(presetPanel as HTMLElement).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith("Velvet Drive", 17, "Saved Tone"));
+    await waitFor(() => expect(create).toHaveBeenCalledWith("Velvet Drive", "Saved Tone"));
     fireEvent.click(within(presetPanel as HTMLElement).getByRole("button", { name: "Rename" }));
     await waitFor(() => expect(rename).toHaveBeenCalledWith("Velvet Drive", "Crunch", "Renamed Tone"));
     fireEvent.click(within(presetPanel as HTMLElement).getByRole("button", { name: "Delete preset" }));

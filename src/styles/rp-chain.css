@@ -146,10 +146,11 @@
 .rp-presets button.on { color: var(--rp-ink); }
 
 /* ---- assignments: footswitch discs at the foot of the board ---- */
-.rp-assign { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px 14px; padding: 12px 12px; flex-wrap: wrap; }
-.rp-assign__group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rp-assign { flex: none; display: flex; align-items: flex-start; justify-content: center; gap: 12px 14px; padding: 12px 12px; flex-wrap: wrap; }
+/* Switches stay on one line whatever their captions: everything hangs from the top, letters centred on the switch. */
+.rp-assign__group { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .rp-assign__switches { display: flex; gap: 6px; }
-.rp-assign__fs { display: flex; flex-direction: column; align-items: center; width: 72px; }
+.rp-assign__fs { display: flex; flex-direction: column; align-items: center; width: 80px; }
 
 /* ---- the card on the board (block, node, footswitch, pedal, tone): head → screen → sliders ---- */
 .rp-pcard { width: min(100%, 680px); min-width: 0; border-radius: 12px; }
@@ -306,26 +307,34 @@
 
 /* Scene footswitch: switch states, per-block NO CHANGE / ON / OFF and preset, chain marks */
 .rp-scene { display: grid; gap: 8px; width: 100%; }
-.rp-scene__states { display: flex; align-items: center; gap: 6px; }
+.rp-scene__states { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rp-scene__aside { margin-left: auto; }
+/* Name and switch mode share one line; they wrap only on a narrow card. */
+.rp-fshead { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; width: 100%; }
+.rp-fshead .rp-fsname { flex: 1 1 260px; max-width: 420px; }
 .rp-scene__states .rp-choice__name { margin-right: 6px; }
-.rp-scene__state { width: 30px; height: 30px; border: 1px solid var(--rp-edge); border-radius: 999px; background: var(--rp-m2); color: var(--rp-dim); font: 700 12px/1 var(--rp-font); cursor: pointer; }
+.rp-scene__state { width: 30px; height: 30px; border: 1px solid var(--rp-edge); border-radius: 5px; background: var(--rp-m2); color: var(--rp-dim); font: 700 12px/1 var(--rp-font); cursor: pointer; }
 .rp-scene__state.on { border-color: var(--card-colour, var(--rp-acc)); background: var(--card-colour, var(--rp-acc)); color: var(--rp-m0); }
 .rp-scene__state--add { display: grid; place-items: center; color: var(--rp-far); }
 .rp-scene__state:disabled { opacity: .5; cursor: default; }
-.rp-scene__blocks { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 320px; overflow: auto; }
-.rp-scene__blocks li { display: grid; grid-template-columns: 11px minmax(0, 1fr) minmax(0, 110px) auto; align-items: center; gap: 8px; min-height: 32px; padding: 2px 4px; border-radius: 5px; }
-.rp-scene__blocks li[data-mode="0"] .rp-scene__name { color: var(--rp-dim); }
-.rp-scene__blocks li > i { width: 11px; height: 11px; border-radius: 3px; }
-.rp-scene__name { overflow: hidden; color: var(--rp-ink); font: 600 12px/1.2 var(--rp-font); text-overflow: ellipsis; white-space: nowrap; }
-.rp-scene__preset { overflow: hidden; height: 24px; padding: 0 8px; border: 1px solid var(--rp-m3); border-radius: 5px; background: var(--rp-m1); color: var(--rp-far); font: 500 11px/1 var(--rp-font); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.rp-scene__preset.set { color: var(--rp-ink); }
-.rp-scene__blocks .rp-wellseg button { min-width: 34px; }
-.rp-scene__presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 6px 19px; }
-.rp-scene__presets button { height: 24px; padding: 0 9px; border: 1px solid var(--rp-m3); border-radius: 999px; background: none; color: var(--rp-dim); font: 500 11px/1 var(--rp-font); cursor: pointer; }
-.rp-scene__presets button.on, .rp-scene__presets button:hover { border-color: var(--rp-acc); color: var(--rp-ink); }
+/* Scene blocks as tiles, like the chain: block colour on top, NO CHANGE / ON / OFF, preset below. */
+.rp-scene__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rp-scene__tile { display: grid; gap: 5px; padding: 0 0 6px; border-radius: var(--rp-radius); background: var(--tile-colour); overflow: hidden; }
+.rp-scene__tile[data-mode="0"] { background: color-mix(in srgb, var(--tile-colour) 34%, var(--rp-m2)); }
+.rp-scene__tile[data-mode="0"] .rp-scene__head { color: color-mix(in srgb, var(--tile-colour) 40%, #ddd); }
+.rp-scene__head { display: flex; align-items: center; justify-content: center; min-height: 39px; padding: 5px; background: none; color: #fff; font: 700 11px/1.2 var(--rp-font); text-align: center; }
+.rp-scene__head span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rp-scene__tile[data-fg="dark"]:not([data-mode="0"]) .rp-scene__head { color: #111; }
+.rp-scene__tile .rp-wellseg { margin: 0 6px; }
+.rp-scene__tile .rp-wellseg button { flex: 1 1 0; min-width: 0; padding: 0 2px; }
+.rp-scene__preset { width: auto; margin: 0 6px; }
+.rp-scene__preset select { width: 100%; height: 24px; padding: 0 18px 0 7px; border: 0; background: none; color: var(--rp-ink); font: 500 11px/1 var(--rp-font); appearance: none; text-overflow: ellipsis; cursor: pointer; }
 .rp-ptile__scene { position: absolute; top: 3px; right: 3px; padding: 2px 4px; border-radius: 3px; font: 700 11px/1 var(--rp-font); letter-spacing: .04em; }
 .rp-ptile__scene[data-scene="on"] { background: var(--rp-m0); color: var(--rp-ink); }
 .rp-ptile__scene[data-scene="off"] { background: var(--rp-m0); color: var(--rp-far); text-decoration: line-through; }
+/* Expression bank that moves the block (A/B); lit while that bank plays (toe switch). */
+.rp-ptile__exp { position: absolute; bottom: 3px; left: 3px; min-width: 15px; padding: 2px 3px; border-radius: 3px; background: var(--rp-m0); color: var(--rp-far); font: 700 11px/1 var(--rp-font); text-align: center; }
+.rp-ptile__exp[data-live] { color: var(--rp-ink); box-shadow: inset 0 0 0 1px var(--rp-hl); }
 
 /* The card keeps its outline at the zone edges; only its body scrolls, fading out at the bottom.
    The extra bottom padding lets the last row scroll clear of the fade. */
@@ -335,11 +344,18 @@
   -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent); }
 .rp-zone--card .rp-pcard > .rp-pcard__body::-webkit-scrollbar { display: none; }
 /* Scene switch in the strip: which scene it is (A–F = switch 1–6) and its state; lit while the scene is active */
-.rp-assign__scene { margin-top: 3px; color: var(--rp-far); font: 700 11px/1 var(--rp-font); letter-spacing: .1em; white-space: nowrap; }
-.rp-assign__scene[data-live] { color: var(--rp-acc); }
+/* Tiny second line under every stomp (scene + state, target, or a dash), NAMplify tiny-label size. */
+.rp-assign__sub { display: block; max-width: 100%; margin-top: 4px; overflow: hidden; color: var(--rp-off); font: 700 9px/1.1 var(--rp-font); /* tiny-label */ letter-spacing: 0; text-align: center; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.rp-lights { display: inline-flex; gap: 2px; margin-left: 5px; vertical-align: top; }
+.rp-lights b { display: inline-grid; place-items: center; width: 12px; height: 11px; border-radius: 2px; background: var(--rp-m4); color: var(--rp-off); font: inherit; }
+/* Lit in the switch's own LED colour, dimmed; brighter while it plays. */
+.rp-lights b[data-on] { background: color-mix(in srgb, var(--knob-colour, var(--rp-far)) 45%, var(--rp-m2)); color: rgba(0,0,0,.8); }
+[data-ink="light"] .rp-lights b[data-on], .rp-lights b[data-on]:not([data-ink="dark"] *) { color: var(--rp-ink); }
+.rp-lights[data-live] b[data-on] { background: color-mix(in srgb, var(--knob-colour, var(--rp-far)) 70%, var(--rp-m2)); }
+.rp-assign__fs[data-empty] .rp-fsw__caption { color: var(--rp-off); }
 
 /* Strip: both banks side by side, a letter in front of each */
-.rp-assign__bank { color: var(--rp-far); font: 700 12px/1 var(--rp-font); letter-spacing: .1em; }
+.rp-assign__bank { align-self: flex-start; margin-top: 31px; color: var(--rp-far); font: 700 12px/1 var(--rp-font); letter-spacing: .1em; }
 /* Chain head: which path of the split plays */
 .rp-path { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 6px; background: var(--rp-well-bg); box-shadow: var(--rp-well-shadow); font: 700 11px/1 var(--rp-font); letter-spacing: .1em; }
 .rp-path small { color: var(--rp-far); font: inherit; }
@@ -400,13 +416,21 @@
 
 /* The expression pedal in the strip: a small pedal shape, its first target, the live bank */
 .rp-assign__pedals { display: flex; gap: 8px; }
-.rp-exp-pedal { display: flex; align-items: center; gap: 8px; width: 118px; min-width: 0; padding: 6px 8px; border: 0; border-radius: 6px; background: var(--rp-raise-bg); box-shadow: var(--rp-raise-shadow); color: var(--rp-ink); text-align: left; cursor: pointer; }
-.rp-exp-pedal:hover { filter: brightness(1.1); }
-.rp-exp-pedal.selected { box-shadow: var(--rp-raise-shadow), 0 0 0 2px var(--rp-m1), 0 0 0 4px var(--rp-acc); }
-.rp-exp-pedal__shape { flex: none; width: 16px; height: 30px; border-radius: 3px 3px 4px 4px; background: linear-gradient(180deg, var(--rp-m5), var(--rp-m2)); box-shadow: inset 0 0 0 1px var(--rp-switch-edge); }
-.rp-exp-pedal.on .rp-exp-pedal__shape { box-shadow: inset 0 0 0 1px var(--rp-switch-edge), inset 0 -3px 0 var(--rp-ok); }
-.rp-exp-pedal__text { display: grid; gap: 4px; min-width: 0; }
-.rp-exp-pedal__text b { display: flex; align-items: center; gap: 6px; color: var(--rp-dim); font: 700 11px/1 var(--rp-font); letter-spacing: .12em; }
-.rp-exp-pedal__text em { color: var(--rp-acc); font-style: normal; }
-.rp-exp-pedal__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rp-off); font: 500 11px/1 var(--rp-font); }
-.rp-exp-pedal.on .rp-exp-pedal__text small { color: var(--rp-dim); }
+.rp-assign > .rp-sep { margin-top: 26px; }
+.rp-exp-pedal { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; width: 72px; padding: 0; border: 0; background: none; color: var(--rp-ink); cursor: pointer; }
+.rp-exp-pedal__stripe { width: 38px; height: 7px; border-radius: 4px; background: #272727; }
+.rp-exp-pedal.on .rp-exp-pedal__stripe { background: var(--knob-colour, var(--rp-ok)); box-shadow: 0 0 8px color-mix(in srgb, var(--knob-colour, var(--rp-ok)) 60%, transparent); }
+.rp-exp-pedal__shape { display: flex; flex-direction: column; justify-content: center; gap: 4px; align-items: center; width: 30px; height: 44px; box-sizing: border-box; border: 3px solid var(--rp-switch-edge); border-radius: 7px 7px 5px 5px; background: linear-gradient(180deg, #2d2d2d, #202020); }
+.rp-exp-pedal__shape i { width: 12px; height: 2px; border-radius: 1px; background: var(--rp-m5); }
+.rp-exp-pedal.on .rp-exp-pedal__shape { border-color: color-mix(in srgb, var(--knob-colour, var(--rp-ok)) 70%, var(--rp-switch-edge)); }
+.rp-exp-pedal:hover .rp-exp-pedal__shape { filter: brightness(1.15); }
+.rp-exp-pedal.selected .rp-exp-pedal__shape { box-shadow: 0 0 0 2px var(--rp-m1), 0 0 0 4px var(--rp-acc); }
+.rp-exp-pedal__caption { max-width: 80px; overflow: hidden; font: 700 11px/1 var(--rp-font); letter-spacing: .06em; color: var(--rp-far); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.rp-exp-pedal.on .rp-exp-pedal__caption, .rp-exp-pedal.selected .rp-exp-pedal__caption { color: var(--rp-ink); }
+.rp-exp-pedal__caption em { color: var(--rp-acc); font-style: normal; }
+.rp-exp__bank { display: inline-flex; align-items: center; gap: 8px; }
+.rp-exp__bank > small { color: var(--rp-far); font: 700 11px/1 var(--rp-font); letter-spacing: .14em; }
+.rp-pcard__now--node { grid-template-columns: minmax(0, 1fr); margin-bottom: 4px; }
+.rp-exp__tab { display: inline-flex; align-items: center; gap: 5px; }
+.rp-exp__tab .rp-dot { width: 6px; height: 6px; }
+.rp-exp-pedal .rp-assign__sub { margin-top: -4px; }

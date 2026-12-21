@@ -78,7 +78,7 @@ function TunerZone({ autostart }: { autostart: boolean }) {
       <span className="rp-grow"/>
       <Segment label="Tuner display" value={display} options={[{ value: "needle", text: "NEEDLE" }, { value: "strobe", text: "STROBE" }]} onChange={setDisplay}/>
       <Segment label="Tuner range" value={readout.TunerLow === true ? "bass" : "guitar"} options={[{ value: "guitar", text: "GUITAR" }, { value: "bass", text: "BASS" }]} onChange={(next) => void tuner.change("/Evil/Engine/FFTCtrl", "TunerLow", next === "bass")}/>
-      <label className="rp-side__select rp-tuner__ref"><select aria-label="Reference" value={Number(readout.TunerRef ?? 440)} onChange={(event) => void tuner.change("/Evil/Engine/FFTCtrl", "TunerRef", Number(event.target.value))}>{REFERENCES.map((hz) => <option key={hz} value={hz}>{hz} Hz</option>)}</select><ChevronDown size={14}/></label>
+      <label className="rp-side__select rp-tuner__ref"><span aria-hidden="true">{Number(readout.TunerRef ?? 440)} Hz</span><select aria-label="Reference" value={Number(readout.TunerRef ?? 440)} onChange={(event) => void tuner.change("/Evil/Engine/FFTCtrl", "TunerRef", Number(event.target.value))}>{REFERENCES.map((hz) => <option key={hz} value={hz}>{hz} Hz</option>)}</select><ChevronDown size={14}/></label>
       <RailToggle label="Mute outputs" text="MUTE" on={muted} disabled={!active || muteBusy} onChange={(next) => void tuner.changeMute(next)}/>
     </header>
     <div className="rp-tuner__screen" data-display={display} data-in-tune={inTune || undefined} data-signal={Boolean(note) || undefined}>

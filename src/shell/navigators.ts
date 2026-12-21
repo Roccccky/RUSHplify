@@ -4,7 +4,6 @@ import { deviceErrorDetail } from "../services/device-errors";
 import type { DisplayItem } from "./display";
 import { useRigNameSuggestion } from "../rig/use-rig-name-suggestion";
 
-export const SCENE_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
 
 const rigTag = (index: number) => String(index + 1).padStart(3, "0");
 
@@ -51,10 +50,3 @@ export function useRigNavigator() {
   return { items, index, commit, rename, suggest, names: items.map((item) => item.label), dirty: live?.rig.modified === "Unsaved changes" };
 }
 
-/** Scenes A–F of the loaded rig. */
-export function useSceneNavigator() {
-  const currentScene = useAppStore((state) => state.liveSnapshot?.currentScene ?? state.demoScene);
-  const items = useMemo<DisplayItem[]>(() => SCENE_LETTERS.map((letter) => ({ id: letter, label: `SCENE ${letter}` })), []);
-  const commit = useCallback((target: number) => useAppStore.getState().selectScene(target), []);
-  return { items, index: Math.max(0, Math.min(5, currentScene - 1)), commit };
-}

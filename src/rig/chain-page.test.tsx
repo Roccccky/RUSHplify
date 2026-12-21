@@ -67,8 +67,8 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     expect(move).toHaveBeenCalledWith(drive.slot, drive.slot + 1);
   });
 
-  it("keeps rigs left and the block browser right; an empty slot adds model and preset in one click", async () => {
-    const addBlock = vi.spyOn(useAppStore.getState(), "addBlock").mockResolvedValue();
+  it("keeps rigs left and the block browser right; a model click loads it and opens its presets", async () => {
+    const addBlock = vi.spyOn(useAppStore.getState(), "addBlock");
     const preset = vi.spyOn(useAppStore.getState(), "loadBlockPreset").mockResolvedValue();
     render(<ChainPage/>);
     const browser = screen.getByRole("complementary", { name: "Browser" });
@@ -78,10 +78,11 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     expect(within(browser).getByRole("button", { name: "NAM" })).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Add block to slot 14" })).toBeInTheDocument();
     fireEvent.change(within(browser).getByRole("textbox", { name: "Search blocks" }), { target: { value: "tape" } });
-    fireEvent.click(screen.getByRole("button", { name: "Show presets for Tape Echo" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Solo" }));
+    // One click on the model loads it into the slot and opens its presets.
+    fireEvent.click(within(browser).getByRole("button", { name: /^Tape Echo/ }));
     await waitFor(() => expect(addBlock).toHaveBeenCalledWith(expect.objectContaining({ name: "Tape Echo", slot: 13, enabled: true })));
-    await waitFor(() => expect(preset).toHaveBeenCalledWith("slot-14", "Solo"));
+    expect(await within(browser).findByRole("button", { name: "Solo" })).toBeInTheDocument();
+    expect(preset).not.toHaveBeenCalled();
   });
 
   it("opens a picker over an empty slot: category, then model with its original", async () => {
@@ -115,7 +116,7 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     const write = vi.spyOn(deviceApi, "setProperties").mockResolvedValue({ status: 200, body: {} });
     render(<ChainPage/>);
     if (!screen.queryByRole("group", { name: "Footswitch bank A" })) fireEvent.click(screen.getByRole("button", { name: "Bank down" }));
-    fireEvent.click(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
     fireEvent.click(screen.getByRole("button", { name: "Rename footswitch" }));
     const field = screen.getByRole("textbox", { name: "Footswitch name" });
     fireEvent.change(field, { target: { value: "Lead Boost" } });
@@ -131,13 +132,13 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     useAppStore.setState({ liveSubtree: { [FOOTSWITCH]: { value: { ModeNew2: 2, Module2: "Unassigned", [`Scene2_${used[0].slot}_Mode`]: 1, [`Scene2_${used[1].slot}_Mode`]: 2 } } } as never });
     const { container } = render(<ChainPage/>);
     if (!screen.queryByRole("group", { name: "Footswitch bank A" })) fireEvent.click(screen.getByRole("button", { name: "Bank down" }));
-    fireEvent.click(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
     const marks = [...container.querySelectorAll<HTMLElement>(".rp-ptile__scene")].map((mark) => mark.textContent);
     expect(marks).toEqual(["ON", "OFF"]);
     fireEvent.click(within(screen.getByRole("radiogroup", { name: `${used[0].block.name} in scene` })).getByRole("radio", { name: "OFF" }));
     await waitFor(() => expect(write).toHaveBeenCalledWith(FOOTSWITCH, { [`Scene2_${used[0].slot}_Mode`]: 2 }));
-    // The strip names the scene; clicking the selected scene switch again recalls it.
-    expect(screen.getByText("SCENE B")).toBeInTheDocument();
+    // The strip marks it as a scene (no internal letter); a click recalls it at once.
+    expect([...container.querySelectorAll(".rp-assign__sub")].map((sub) => sub.textContent)).toContain("SCENE");
     const recall = vi.spyOn(useAppStore.getState(), "selectScene").mockResolvedValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
     expect(recall).toHaveBeenCalledWith(1);
@@ -146,7 +147,7 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     await waitFor(() => expect(write).toHaveBeenCalledWith(FOOTSWITCH, { SceneNumberOfStates2: 2, SceneState2: 1 }));
   });
 
-  it("a block switch toggles its block when the selected one is clicked again, and never writes the LED", async () => {
+  it("a block switch toggles its block on the first click, without a selection, and never writes the LED", async () => {
     const write = vi.spyOn(deviceApi, "setProperties").mockResolvedValue({ status: 200, body: {} });
     const used = chainSlots(useAppStore.getState().rigs[0].blocks).filter((block) => !block.empty);
     const toggle = vi.spyOn(useAppStore.getState(), "toggleBlock").mockResolvedValue(true);
@@ -156,12 +157,11 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     // Lit follows the block, not the LED flag.
     expect(screen.getByRole("button", { name: "Footswitch 1, bank A" })).toHaveAttribute("data-on", String(used[0].enabled));
     fireEvent.click(screen.getByRole("button", { name: "Footswitch 1, bank A" }));
-    expect(toggle).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Footswitch 1, bank A" }));
     expect(toggle).toHaveBeenCalledWith(used[0].id);
-    // A looper switch cannot be pressed from the app: it shows the pedal's LED and writes nothing.
+    expect(screen.queryByText("FOOTSWITCH 1 · BANK A")).toBeNull();
+    // A looper switch cannot be pressed from the app: a click opens it in the card, it shows the pedal's LED and writes nothing.
     fireEvent.click(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
-    fireEvent.click(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
+    expect(within(screen.getByRole("complementary", { name: "Inspector" })).getByText("FOOTSWITCH 2 · BANK A")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Footswitch 2, bank A" })).toHaveAttribute("data-on", "true");
     expect(write).not.toHaveBeenCalledWith(FOOTSWITCH, expect.objectContaining({ FootSwitchOn1: expect.anything() }));
     expect(write).not.toHaveBeenCalledWith(FOOTSWITCH, expect.objectContaining({ FootSwitchOn2: expect.anything() }));
@@ -172,7 +172,7 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     const rigs = screen.getByRole("complementary", { name: "Rigs" });
     expect(within(rigs).getByRole("button", { name: useAppStore.getState().rigs[0].name })).toBeInTheDocument();
     if (!screen.queryByRole("group", { name: "Footswitch bank A" })) fireEvent.click(screen.getByRole("button", { name: "Bank down" }));
-    fireEvent.click(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Footswitch 2, bank A" }));
     expect(within(screen.getByRole("complementary", { name: "Inspector" })).getByText("FOOTSWITCH 2 · BANK A")).toBeInTheDocument();
     expect(within(screen.getByRole("complementary", { name: "Inspector" })).getByRole("group", { name: "Rig tempo and MIDI" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "External pedal" })).toBeNull();
@@ -181,15 +181,14 @@ describe("RIG · CHAIN (HeadRush layout)", () => {
     expect(screen.getByRole("radiogroup", { name: "Pedal mode" })).toBeInTheDocument();
   });
 
-  it("drives tails, stereo and routing from the chain header; MIX only with a split", () => {
+  it("drives tails and routing from the chain header (stereo is only shown at OUT); MIX only with a split", () => {
     const routing = vi.spyOn(useAppStore.getState(), "updateRouting").mockResolvedValue();
     render(<ChainPage/>);
     expect(screen.queryByRole("button", { name: "MIX" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: "Effect tails" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Stereo" }));
+    expect(screen.queryByRole("switch", { name: "Stereo" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Middle Split 3-4-3" }));
     expect(routing).toHaveBeenCalledWith({ Tails: true });
-    expect(routing).toHaveBeenCalledWith({ RigIsStereo: true });
     expect(routing).toHaveBeenCalledWith({ Routing: 1 });
   });
 
