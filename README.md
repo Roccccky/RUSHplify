@@ -1,6 +1,7 @@
 # RUSHplify
 
-**Rigs, simplified.** A desktop editor for HeadRush Flex Prime, Prime and Core, with TONE3000 previewing built in.
+**Rigs, simplified.** A free HeadRush editor for Mac, Windows and Linux: edit rigs, scenes, footswitches and setlists
+of the HeadRush Flex Prime, Prime and Core over Wi-Fi, with TONE3000 NAM captures previewed through the pedal.
 
 [![Latest release](https://img.shields.io/github/v/release/Roccccky/rushplify?include_prereleases&label=download&color=d0423a&style=for-the-badge)](https://github.com/Roccccky/rushplify/releases)
 [![macOS · Windows · Linux](https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-2a2a32?style=for-the-badge)](https://github.com/Roccccky/rushplify/releases)
@@ -88,6 +89,18 @@ Without a pedal, choose **Connect to your device** to try everything in a demo s
 - Auditioning TONE3000 captures goes over Wi-Fi, so the first preview of a capture can take a moment.
 - Only the Flex Prime is tested. Prime and Core run the same Remote Editor and should work, but I can't
   check them yet. Reports welcome.
+
+## FAQ
+
+**Is there a HeadRush editor for Mac, Windows or Linux?** Yes: RUSHplify runs on all three. It talks to the
+pedal over Wi-Fi, so there is nothing to install on the pedal.
+
+**Which pedals work?** HeadRush Flex Prime (tested on firmware 5.2.0), Prime and Core.
+
+**Can I load TONE3000 and NAM captures?** Yes. Search TONE3000 in the app, hear a capture through the pedal and
+put it into the chain; the matching cab comes with it.
+
+**Is it official?** No. RUSHplify is a free, open-source project and not made by HeadRush.
 
 ## Feedback
 
